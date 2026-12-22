@@ -55,14 +55,16 @@ header{position:sticky;top:0;z-index:5;background:var(--plum);color:#fff;padding
 .listbtn small{opacity:.7;font-size:.75rem}
 .listbtn b{font-family:'Bricolage Grotesque',sans-serif;font-size:1.25rem;font-weight:800;max-width:62vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .iconbtn{width:42px;height:42px;border-radius:12px;background:rgba(255,255,255,.12);display:grid;place-items:center;color:#fff}
-.tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:14px}
 .tab{display:flex;align-items:center;justify-content:center;gap:10px;padding:14px 8px;border-radius:14px;background:rgba(255,255,255,.1);color:#fff;font-weight:600;transition:background .2s}
 .tab svg{width:26px;height:26px}
 .tab .n{font-size:.8rem;opacity:.8}
 .tab.on.good{background:var(--good);color:#fff}
 .tab.on.bad{background:var(--bad);color:#fff}
+.tab.on.shop{background:var(--good);color:#fff}
+.tab{padding:14px 4px;font-size:.95rem}
 .tab.on .n{opacity:.95}
-body:not(.bad) .tab.good, body.bad .tab.bad{box-shadow:0 0 0 2px rgba(255,255,255,.55)}
+body.good .tab.good, body.bad .tab.bad, body.shop .tab.shop{box-shadow:0 0 0 2px rgba(255,255,255,.55)}
 
 .tools{padding:14px 16px 4px}
 .search{width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface)}
@@ -102,6 +104,18 @@ main{padding:8px 16px}
 .code{font-family:'Bricolage Grotesque',sans-serif;font-size:2rem;font-weight:800;letter-spacing:.18em;text-align:center;padding:14px;border-radius:14px;background:var(--surface);border:1.5px dashed var(--muted);margin:10px 0 12px}
 .sep{height:1px;background:var(--line);margin:20px 0}
 .who{color:var(--muted);font-size:.85rem;margin-bottom:10px;word-break:break-all}
+.shopadd{display:flex;gap:8px;padding:14px 16px 4px}
+.shopadd input{padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface)}
+.shopadd #sName{flex:1;min-width:0}
+.shopadd #sQty{width:76px;text-align:center}
+.shopadd button{width:52px;border-radius:12px;background:var(--good);color:#fff;font-size:1.5rem;font-weight:700}
+.shoprow{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin-bottom:8px}
+.shoprow .chk{flex:none;width:30px;height:30px;border-radius:9px;border:2.5px solid var(--good);display:grid;place-items:center;color:#fff;font-weight:800}
+.shoprow.done .chk{background:var(--good)}
+.shoprow .tx{flex:1;min-width:0}
+.shoprow.done .tx b{color:var(--muted);text-decoration:line-through}
+.shoprow .del{color:var(--muted);font-size:1.15rem;padding:6px}
+.clearbtn{display:block;margin:14px auto 0;color:var(--muted);text-decoration:underline;padding:10px}
 .toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--plum);color:#fff;padding:10px 16px;border-radius:12px;z-index:40;font-size:.92rem}
 </style>
 </head>
@@ -135,16 +149,25 @@ main{padding:8px 16px}
     <div class="tabs">
       <button class="tab good on" id="tabGood">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 11v9H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3zM7 11l4-8a2.5 2.5 0 0 1 2.5 2.5V9H19a2 2 0 0 1 2 2.3l-1.2 7A2 2 0 0 1 17.8 20H7"/></svg>
-        <span>Marcas boas <span class="n" id="nGood"></span></span>
+        <span>Boas <span class="n" id="nGood"></span></span>
+      </button>
+      <button class="tab shop" id="tabShop">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+        <span>Compras <span class="n" id="nShop"></span></span>
       </button>
       <button class="tab bad" id="tabBad">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transform:scaleY(-1)"><path d="M7 11v9H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3zM7 11l4-8a2.5 2.5 0 0 1 2.5 2.5V9H19a2 2 0 0 1 2 2.3l-1.2 7A2 2 0 0 1 17.8 20H7"/></svg>
-        <span>Marcas ruins <span class="n" id="nBad"></span></span>
+        <span>Ruins <span class="n" id="nBad"></span></span>
       </button>
     </div>
   </header>
 
-  <div class="tools"><input class="search" id="search" type="search" placeholder="Buscar marca ou observação"></div>
+  <div class="tools" id="tools"><input class="search" id="search" type="search" placeholder="Buscar marca ou observação"></div>
+  <div class="shopadd hidden" id="shopAdd">
+    <input id="sName" placeholder="Adicionar item… ex.: Café" autocomplete="off" enterkeyhint="done">
+    <input id="sQty" placeholder="Qtd" autocomplete="off" enterkeyhint="done">
+    <button id="sGo" aria-label="Adicionar à lista de compras">+</button>
+  </div>
   <div class="chips" id="chips"></div>
   <main id="content"></main>
 
@@ -309,14 +332,20 @@ async function leaveList(){
 
 /* ---------- RENDER ---------- */
 function render(){
-  document.body.classList.toggle("bad",tab==="bad");
+  document.body.className = tab;
   $("#tabGood").classList.toggle("on",tab==="good");
   $("#tabBad").classList.toggle("on",tab==="bad");
+  $("#tabShop").classList.toggle("on",tab==="shop");
+  $("#tools").classList.toggle("hidden",tab==="shop");
+  $("#chips").classList.toggle("hidden",tab==="shop");
+  $("#shopAdd").classList.toggle("hidden",tab!=="shop");
   const l = curList();
   $("#listName").textContent = l ? l.name : "Sem lista";
   $("#nGood").textContent = items.filter(i=>i.type==="good").length;
   $("#nBad").textContent = items.filter(i=>i.type==="bad").length;
+  $("#nShop").textContent = items.filter(i=>i.type==="shop"&&!i.done).length || "";
 
+  if(tab==="shop"){ renderShop(); return; }
   const mine = items.filter(i=>i.type===tab);
   const cats = [...new Set(mine.map(i=>i.category||"Sem categoria"))].sort((a,b)=>a.localeCompare(b));
   if(catFilter && !cats.includes(catFilter)) catFilter="";
@@ -355,9 +384,73 @@ function render(){
 }
 $("#tabGood").onclick = () => { tab="good"; catFilter=""; render(); };
 $("#tabBad").onclick  = () => { tab="bad";  catFilter=""; render(); };
+$("#tabShop").onclick = () => { tab="shop"; catFilter=""; render(); };
 $("#search").oninput = e => { q=e.target.value; render(); };
-$("#fab").onclick = () => listId ? openItem(null) : openLists(true);
+$("#fab").onclick = () => {
+  if(!listId) return openLists(true);
+  if(tab==="shop"){ $("#sName").focus(); return; }
+  openItem(null);
+};
 $("#openLists").onclick = $("#openLists2").onclick = () => openLists(false);
+
+/* ---------- LISTA DE COMPRAS COMPARTILHADA ---------- */
+function renderShop(){
+  const l = curList();
+  if(!l){
+    $("#content").innerHTML = `<div class="empty"><b>Você ainda não tem uma lista</b>Toque no nome acima para criar uma ou entrar com o código que seu par enviou.</div>`;
+    return;
+  }
+  const mine = items.filter(i=>i.type==="shop")
+    .sort((a,b)=>(a.done?1:0)-(b.done?1:0) || a.name.localeCompare(b.name));
+  if(!mine.length){
+    $("#content").innerHTML = `<div class="empty"><b>Lista de compras vazia</b>Adicione o primeiro item no campo acima. O que um adiciona aparece na hora pro outro.</div>`;
+    return;
+  }
+  const pend = mine.filter(i=>!i.done), done = mine.filter(i=>i.done);
+  const row = i => `
+    <div class="shoprow ${i.done?"done":""}">
+      <button class="chk" data-chk="${i.id}" aria-label="${i.done?"Desmarcar":"Marcar como comprado"}">${i.done?"✓":""}</button>
+      <div class="tx"><b>${esc(i.name)}</b>
+        <div class="by">${i.qty?esc(i.qty)+" · ":""}${i.done?("já pegou"+(i.doneByName?" · "+esc(i.doneByName):"")):esc(i.addedByName||"")}</div>
+      </div>
+      <button class="del" data-del="${i.id}" aria-label="Remover item">✕</button>
+    </div>`;
+  $("#content").innerHTML =
+    (pend.length?`<section class="cat"><h3>Pra comprar <small>${pend.length}</small></h3>${pend.map(row).join("")}</section>`:"") +
+    (done.length?`<section class="cat"><h3>Já pegou <small>${done.length}</small></h3>${done.map(row).join("")}</section>
+      <button class="clearbtn" id="clearDone">Limpar comprados</button>`:"");
+  $("#content").querySelectorAll("[data-chk]").forEach(b=>b.onclick=async()=>{
+    const it = items.find(i=>i.id===b.dataset.chk);
+    await updateDoc(doc(db,"lists",listId,"items",it.id),
+      {done:!it.done, doneByName:!it.done?(user.displayName||user.email):""});
+  });
+  $("#content").querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{
+    const it = items.find(i=>i.id===b.dataset.del);
+    if(confirm(`Remover “${it.name}” da lista de compras?`))
+      await deleteDoc(doc(db,"lists",listId,"items",it.id));
+  });
+  const cd = $("#clearDone");
+  if(cd) cd.onclick = async () => {
+    if(!confirm("Limpar todos os itens já comprados?")) return;
+    await Promise.all(done.map(i=>deleteDoc(doc(db,"lists",listId,"items",i.id))));
+    toast("Lista limpa");
+  };
+}
+async function addShopItem(name, qty){
+  name = String(name||"").trim(); if(!name || !listId) return false;
+  await addDoc(collection(db,"lists",listId,"items"),
+    {name, qty:String(qty||"").trim(), type:"shop", done:false,
+     addedBy:user.uid, addedByName:user.displayName||user.email, createdAt:serverTimestamp()});
+  return true;
+}
+$("#sGo").onclick = async () => {
+  if(await addShopItem($("#sName").value, $("#sQty").value)){
+    $("#sName").value=""; $("#sQty").value=""; $("#sName").focus();
+  }
+};
+["sName","sQty"].forEach(id=>$("#"+id).addEventListener("keydown",e=>{
+  if(e.key==="Enter") $("#sGo").click();
+}));
 
 /* ---------- MODAIS ---------- */
 function closeModal(){ $("#modal").innerHTML=""; }
@@ -382,6 +475,7 @@ function openItem(it){
     <label class="field"><span>Observação (opcional)</span><textarea id="fNote" placeholder="Ex.: muito doce, aguado, não é dos melhores">${esc(it?.note||"")}</textarea></label>
     <div class="err" id="fErr"></div>
     <button class="btn accent" id="fSave">Salvar</button>
+    ${!isNew && it.type==="good" ? `<button class="btn ghost" id="fShop">🛒 Pôr na lista de compras</button>` : ""}
     ${isNew?"":`<button class="btn danger" id="fDel">Excluir produto</button>`}
     <button class="btn ghost" id="fCancel">Cancelar</button>`);
   const paint = () => {
@@ -405,6 +499,10 @@ function openItem(it){
       }
       tab = type; closeModal(); render();
     }catch(e){ console.error(e); $("#fErr").textContent="Não foi possível salvar. Verifique a conexão."; }
+  };
+  const fShop = $("#fShop");
+  if(fShop) fShop.onclick = async () => {
+    if(await addShopItem(it.name, "")){ closeModal(); tab="shop"; render(); toast("Na lista de compras 🛒"); }
   };
   if(!isNew) $("#fDel").onclick = async () => {
     if(!confirm(`Excluir “${it.name}”?`)) return;
