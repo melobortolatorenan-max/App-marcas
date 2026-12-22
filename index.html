@@ -144,6 +144,18 @@ main{padding:8px 16px}
 .clearbtn{display:block;margin:14px auto 0;color:var(--muted);text-decoration:underline;padding:10px}
 .toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--plum);color:#fff;padding:10px 16px;border-radius:12px;z-index:40;font-size:.92rem;width:max-content;max-width:90vw}
 
+/* card de aviso (substitui confirm/alert nativos) */
+.confirmwrap{position:fixed;inset:0;z-index:60;background:rgba(10,5,12,.55);display:flex;align-items:center;justify-content:center;padding:24px}
+.confirmcard{background:var(--surface);color:var(--ink);width:100%;max-width:380px;border-radius:24px;padding:24px;box-shadow:0 18px 50px rgba(30,20,35,.25);animation:up .2s ease-out}
+.confirmcard h2{font-size:1.25rem;margin:0 0 8px}
+.confirmcard p{margin:0;color:var(--muted);line-height:1.45;white-space:pre-line}
+.confirmcard .row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:22px}
+.confirmcard .row.one{grid-template-columns:1fr}
+.confirmcard .btn{padding:13px;border-radius:99px}
+.confirmcard .btn.ok{background:var(--good)}
+.confirmcard .btn.ok.danger{background:var(--bad);color:#fff;border:0}
+@media (prefers-reduced-motion:reduce){.confirmcard{animation:none}}
+
 /* layout 2A clean */
 body{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 header{background:var(--bg);color:var(--ink);padding:22px 20px 6px}
@@ -263,6 +275,7 @@ main{padding:8px 20px}
 </div>
 
 <div id="modal"></div>
+<div id="confirmModal"></div>
 <div id="toast" class="toast hidden"></div>
 
 <script type="module">
@@ -457,7 +470,7 @@ async function joinByCode(code){
   }catch(e){ console.error(e); toast("Não foi possível entrar na lista"); }
 }
 async function leaveList(){
-  if(!confirm("Sair desta lista? Você deixa de vê-la, mas as outras pessoas continuam com ela.")) return;
+  if(!await askConfirm({title:"Sair desta lista?",msg:"Você deixa de vê-la, mas as outras pessoas continuam com ela.",ok:"Sair",danger:true})) return;
   const id=listId; listId=null; closeModal();
   await updateDoc(doc(db,"lists",id),{members:arrayRemove(user.uid)});
 }
@@ -603,11 +616,11 @@ function renderShop(){
   });
   $("#content").querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{
     const it=items.find(i=>i.id===b.dataset.del);
-    if(confirm(`Remover “${it.name}” da lista de compras?`)) await deleteDoc(doc(db,"lists",listId,"items",it.id));
+    if(await askConfirm({title:"Remover item?",msg:`Remover “${it.name}” da lista de compras?`,ok:"Remover",danger:true})) await deleteDoc(doc(db,"lists",listId,"items",it.id));
   });
   const cd=$("#clearDone");
   if(cd) cd.onclick=async()=>{
-    if(!confirm("Limpar todos os itens já comprados?")) return;
+    if(!await askConfirm({title:"Limpar comprados?",msg:"Limpar todos os itens já comprados?",ok:"Limpar",danger:true})) return;
     await Promise.all(done.map(i=>deleteDoc(doc(db,"lists",listId,"items",i.id))));
     toast("Lista limpa");
   };
@@ -630,6 +643,24 @@ function showSheet(html){
   $("#modal").innerHTML = `<div class="overlay" id="ov"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`;
   $("#ov").addEventListener("click",e=>{ if(e.target.id==="ov") closeModal(); });
 }
+/* card de aviso no estilo do app (sem confirm/alert nativos) */
+function askConfirm({title,msg,ok="Confirmar",cancel="Cancelar",danger=false}){
+  return new Promise(resolve=>{
+    const box=$("#confirmModal");
+    box.innerHTML=`<div class="confirmwrap" id="cw"><div class="confirmcard" role="alertdialog" aria-modal="true" aria-label="${esc(title)}">
+      <h2>${esc(title)}</h2><p>${esc(msg)}</p>
+      <div class="row"><button class="btn ghost" id="cNo">${esc(cancel)}</button>
+      <button class="btn ok ${danger?"danger":""}" id="cYes">${esc(ok)}</button></div></div></div>`;
+    const done=v=>{ box.innerHTML=""; document.removeEventListener("keydown",key); resolve(v); };
+    const key=e=>{ if(e.key==="Escape") done(false); };
+    document.addEventListener("keydown",key);
+    $("#cw").addEventListener("click",e=>{ if(e.target.id==="cw") done(false); });
+    $("#cNo").onclick=()=>done(false);
+    $("#cYes").onclick=()=>done(true);
+    (danger?$("#cNo"):$("#cYes")).focus();
+  });
+}
+const askAlert=(title,msg)=>askConfirm({title,msg,ok:"Entendi",cancel:"Fechar"}).then(()=>{});
 
 function openItem(it){
   const isNew=!it; let type=it?.type||tab, rating=it?.rating||0;
@@ -675,7 +706,7 @@ function openItem(it){
     const dup = items.find(i=>i.id!==it?.id && i.type!=="shop" && norm(i.name)===norm(name));
     if(dup){
       const msg = dup.type===type ? `já está em “${TN[dup.type]}”` : `já está em “${TN[dup.type]}” e você está marcando em “${TN[type]}”`;
-      if(!confirm(`“${dup.name}” ${msg}. Salvar mesmo assim?`)) return;
+      if(!await askConfirm({title:"Produto já existe",msg:`“${dup.name}” ${msg}. Salvar mesmo assim?`,ok:"Salvar mesmo assim"})) return;
     }
     const data = { name, type, category:$("#fCat").value.trim(), note:$("#fNote").value.trim(), rating, store:$("#fStore").value.trim(), likedBy:$("#fLike").value, retry:$("#fRetry").checked };
     try{
@@ -763,7 +794,7 @@ function openSettings(){
   $("#sInst").onclick=async()=>{
     if(deferred){ deferred.prompt(); deferred=null; }
     else if(matchMedia("(display-mode: standalone)").matches) toast("O app já está instalado");
-    else alert("No Chrome (Android): toque nos três pontinhos e em “Adicionar à tela inicial”.\nNo iPhone (Safari): toque em Compartilhar e em “Adicionar à Tela de Início”.");
+    else askAlert("Instalar o app","No Chrome (Android): toque nos três pontinhos e em “Adicionar à tela inicial”.\nNo iPhone (Safari): toque em Compartilhar e em “Adicionar à Tela de Início”.");
   };
   if(curList()){
     $("#sCats").onclick=openCats; $("#sHist").onclick=openHist;
