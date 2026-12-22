@@ -1,0 +1,19 @@
+{
+  "name": "Marcas Boas e Ruins",
+  "short_name": "Marcas",
+  "description": "As marcas boas e ruins do casal, em listas compartilhadas.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#2B1A2E",
+  "theme_color": "#2B1A2E",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Adicionar produto", "short_name": "Adicionar", "url": "./?novo=1", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
+    { "name": "Marcas boas", "short_name": "Boas", "url": "./?aba=good", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
+    { "name": "Marcas ruins", "short_name": "Ruins", "url": "./?aba=bad", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
+  ]
+}
