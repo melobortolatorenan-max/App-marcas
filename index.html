@@ -171,6 +171,11 @@ main{padding:8px 20px}
 .shoprowline b{font-size:1.18rem}
 .shoprowline small{display:block;color:var(--muted);margin-top:3px}
 .shoprowline .chev{color:var(--muted);font-size:1.5rem}
+.homeshop{width:100%;text-align:left;padding:20px 0 8px;border-bottom:1px solid var(--line)}
+.homeshop h2{font-size:1.22rem;margin:0 0 8px}
+.homeshop .line{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-top:1px solid var(--line);font-size:1.02rem}
+.homeshop .line b{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.homeshop .line span{color:var(--muted);flex:none}
 .hh{font-size:1.22rem;margin:24px 0 6px}
 .recent{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:14px 0;border-bottom:1px solid var(--line)}
 .recent .dot{flex:none;width:38px;height:38px;border-radius:50%;background:var(--c)}
@@ -285,6 +290,30 @@ try { db = initializeFirestore(app, { localCache: persistentLocalCache({ tabMana
 catch { db = getFirestore(app); }
 
 if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(()=>{}));
+const VAPID_PUBLIC_KEY = "BH4_M2XO53V1eyl9-V3y5go7CDejNw6N0kQBQA_Mjd37wwUaYXqEPng07_mj0pIKP-5DG5gCVg1koDEA1j-DPiE";
+const urlB64ToU8 = s => { const pad="=".repeat((4-s.length%4)%4); const raw=atob((s+pad).replace(/-/g,"+").replace(/_/g,"/")); return Uint8Array.from(raw,c=>c.charCodeAt(0)); };
+async function enablePush(){
+  if(!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window))
+    return toast("Este navegador não suporta notificações. Instale o app na tela inicial e tente de novo.");
+  const perm = await Notification.requestPermission();
+  if(perm!=="granted") return toast("Notificações não autorizadas. Libere nas configurações do navegador/app.");
+  const reg = await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if(!sub) sub = await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:urlB64ToU8(VAPID_PUBLIC_KEY)});
+  if(listId) await updateDoc(doc(db,"lists",listId),{["pushSubs."+user.uid]:{endpoint:sub.endpoint,keys:sub.toJSON().keys,name:me(),uid:user.uid}});
+  toast("Notificações da lista ativadas 🔔");
+}
+async function notifyShop(name,qty,itemId){
+  try{
+    const l=curList(); if(!l||!l.pushSubs) return;
+    const subs=Object.values(l.pushSubs).filter(s=>s&&s.uid!==user.uid&&s.endpoint&&s.keys);
+    if(!subs.length) return;
+    const first=String(me()).split(" ")[0];
+    await fetch("/api/push",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({subs,title:first+" adicionou na lista de compras:",
+        body:(qty?qty+" ":"")+name,itemId,listId})});
+  }catch(e){ console.warn("push",e); }
+}
 
 const P = new URLSearchParams(location.search);
 history.replaceState({}, "", location.pathname);
@@ -387,19 +416,25 @@ function startLists(){
     }
     const saved = localStorage.getItem("marcas:list");
     const was = listId;
-    if(!lists.find(l=>l.id===listId)) listId = lists.find(l=>l.id===saved)?.id || lists[0].id;
+    if(P.get("lista") && lists.find(l=>l.id===P.get("lista"))) listId = P.get("lista");
+    else if(!lists.find(l=>l.id===listId)) listId = lists.find(l=>l.id===saved)?.id || lists[0].id;
     if(listId!==was) watchItems();
     render();
     if(!startLists.init){
       startLists.init = true;
-      if(TYPES.includes(P.get("aba"))){ tab=P.get("aba"); view="list"; render(); }
+      if(TYPES.includes(P.get("aba")) || P.get("aba")==="shop"){ tab=P.get("aba"); view="list"; render(); }
       if(P.get("novo")) setTimeout(()=>openItem(null),300);
     }
   }, e => console.error(e));
 }
 function watchItems(){
   unsubItems?.();
-  unsubItems = onSnapshot(collection(db,"lists",listId,"items"), snap => { items = snap.docs.map(d=>({id:d.id,...d.data()})); render(); });
+  unsubItems = onSnapshot(collection(db,"lists",listId,"items"), snap => { items = snap.docs.map(d=>({id:d.id,...d.data()})); render();
+    const cid=P.get("comprei");
+    if(cid && items.find(i=>i.id===cid && !i.done)){ P.delete("comprei");
+      updateDoc(doc(db,"lists",listId,"items",cid),{done:true,doneByName:me()})
+        .then(()=>toast("Marcado como já comprei ✓")).catch(()=>{}); }
+  });
 }
 function selectList(id){ listId=id; localStorage.setItem("marcas:list",id); catFilter=""; closeModal(); watchItems(); render(); }
 const curList = () => lists.find(l=>l.id===listId);
@@ -515,18 +550,25 @@ function renderHome(){
       <span class="dot"></span>
       <span class="tx"><b>${esc(i.name)}</b>
       <small>${label[i.type]} · ${esc(i.category||"Sem categoria")}${i.note?" · "+esc(i.note):""}</small></span></button>`;
-  const shopN=items.filter(i=>i.type==="shop"&&!i.done).length;
+  const shopItems=items.filter(i=>i.type==="shop"&&!i.done).sort((a,b)=>a.name.localeCompare(b.name));
+  const shopN=shopItems.length;
+  const shopBlock = shopN ? `
+    <button class="homeshop" data-go="shop" aria-label="Abrir lista de compras">
+      <h2>Lista de compras</h2>
+      ${shopItems.map(i=>`<span class="line"><b>${esc(i.name)}</b><span>| ${esc(i.qty||"1")}</span></span>`).join("")}
+    </button>` : `
+    <button class="shoprowline" data-go="shop">
+      <span aria-hidden="true">🛒</span>
+      <span class="tx"><b>Lista de compras</b><small>0 pra comprar · compartilhada</small></span>
+      <span class="chev">›</span>
+    </button>`;
   $("#home").innerHTML = `
     <div class="counts">
       <button class="count good" data-go="good"><b>${cnt("good")}</b><span>Boas</span></button>
       <button class="count bad" data-go="bad"><b>${cnt("bad")}</b><span>Ruins</span></button>
       <button class="count try" data-go="try"><b>${cnt("try")}</b><span>Provar</span></button>
     </div>
-    <button class="shoprowline" data-go="shop">
-      <span aria-hidden="true">🛒</span>
-      <span class="tx"><b>Lista de compras</b><small>${shopN} pra comprar · compartilhada</small></span>
-      <span class="chev">›</span>
-    </button>
+    ${shopBlock}
     <h2 class="hh">Últimas adicionadas</h2>
     ${!l ? `<div class="empty"><b>Você ainda não tem uma lista</b>Toque no botão de compartilhar para criar uma ou entrar com um código.</div>`
       : recent.length ? recent.map(row).join("") : `<div class="empty"><b>Nada adicionado ainda</b>Toque em “Novo” para começar.</div>`}`;
@@ -541,6 +583,8 @@ function renderShop(){
   const mine=items.filter(i=>i.type==="shop").sort((a,b)=>(a.done?1:0)-(b.done?1:0)||a.name.localeCompare(b.name));
   if(!mine.length){ $("#content").innerHTML = `<div class="empty"><b>Lista de compras vazia</b>Adicione o primeiro item no campo acima. O que um adiciona aparece na hora pro outro.</div>`; return; }
   const pend=mine.filter(i=>!i.done), done=mine.filter(i=>i.done);
+  const pushBanner = ("Notification" in window && Notification.permission!=="granted")
+    ? `<button class="clearbtn" id="pushOn">🔔 Ativar aviso no celular quando o outro adicionar item</button>` : "";
   const row=i=>`
     <div class="shoprow ${i.done?"done":""}">
       <button class="chk" data-chk="${i.id}" aria-label="${i.done?"Desmarcar":"Marcar como comprado"}">${i.done?"✓":""}</button>
@@ -549,9 +593,10 @@ function renderShop(){
       </div>
       <button class="del" data-del="${i.id}" aria-label="Remover item">✕</button>
     </div>`;
-  $("#content").innerHTML =
+  $("#content").innerHTML = pushBanner +
     (pend.length?`<section class="cat" style="--cc:var(--good)"><h3>🛒 Pra comprar <small>${pend.length}</small></h3>${pend.map(row).join("")}</section>`:"") +
     (done.length?`<section class="cat" style="--cc:var(--muted)"><h3>✓ Já pegou <small>${done.length}</small></h3>${done.map(row).join("")}</section><button class="clearbtn" id="clearDone">Limpar comprados</button>`:"");
+  const po=$("#pushOn"); if(po) po.onclick=()=>enablePush().then(render).catch(()=>toast("Não deu pra ativar. Instale o app e tente de novo."));
   $("#content").querySelectorAll("[data-chk]").forEach(b=>b.onclick=async()=>{
     const it=items.find(i=>i.id===b.dataset.chk);
     await updateDoc(doc(db,"lists",listId,"items",it.id),{done:!it.done,doneByName:!it.done?me():""});
@@ -569,8 +614,9 @@ function renderShop(){
 }
 async function addShopItem(name,qty){
   name=String(name||"").trim(); if(!name||!listId) return false;
-  await addDoc(collection(db,"lists",listId,"items"),
+  const ref=await addDoc(collection(db,"lists",listId,"items"),
     {name,qty:String(qty||"").trim(),type:"shop",done:false,addedBy:user.uid,addedByName:me(),createdAt:serverTimestamp()});
+  notifyShop(name,String(qty||"").trim(),ref.id);
   return true;
 }
 $("#sGo").onclick=async()=>{
@@ -704,6 +750,7 @@ function openSettings(){
     <button class="btn ghost" id="sPdf">Exportar em PDF</button>
     <button class="btn ghost" id="sCsv">Exportar em planilha (CSV)</button>`:""}
     <div class="sep"></div>
+    <button class="btn ghost" id="sPush">🔔 Ativar notificações da lista de compras</button>
     <button class="btn ghost" id="sInst">Instalar app</button>
     <p class="who" style="margin-top:14px">Conectado como ${esc(user.displayName||"")} (${esc(user.email||"")})</p>
     <button class="btn danger" id="sOut">Sair da conta</button>`);
@@ -711,6 +758,7 @@ function openSettings(){
     b.classList.toggle("on",b.dataset.th===t);
     b.onclick=()=>{ localStorage.setItem("marcas:tema",b.dataset.th); applyTheme(); openSettings(); };
   });
+  $("#sPush").onclick=()=>enablePush().catch(e=>{console.error(e);toast("Não deu pra ativar. Instale o app e tente de novo.")});
   $("#sOut").onclick=()=>{ closeModal(); signOut(auth); };
   $("#sInst").onclick=async()=>{
     if(deferred){ deferred.prompt(); deferred=null; }

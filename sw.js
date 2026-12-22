@@ -1,4 +1,4 @@
-const C = "marcas-v4";
+const C = "marcas-v6";
 const SHELL = ["./", "./index.html", "./manifest.json", "./icon-192.png"];
 
 self.addEventListener("install", e => {
@@ -27,4 +27,39 @@ self.addEventListener("fetch", e => {
       })
       .catch(() => caches.match(r, { ignoreSearch: true }).then(m => m || caches.match("./index.html")))
   );
+});
+
+self.addEventListener("push", e => {
+  let d = {};
+  try { d = e.data.json(); } catch (_) { d = { title: "Lista de compras", body: e.data ? e.data.text() : "" }; }
+  e.waitUntil(self.registration.showNotification(d.title || "Lista de compras", {
+    body: d.body || "",
+    icon: "icon-192.png",
+    badge: "icon-192.png",
+    tag: "lista-compras-" + (d.itemId || ""),
+    renotify: true,
+    data: { itemId: d.itemId || "", listId: d.listId || "" },
+    actions: [
+      { action: "ver", title: "Ver lista" },
+      { action: "comprei", title: "Já comprei" }
+    ]
+  }));
+});
+
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  const d = e.notification.data || {};
+  const q = new URLSearchParams({ aba: "shop" });
+  if (d.listId) q.set("lista", d.listId);
+  if (e.action === "comprei" && d.itemId) q.set("comprei", d.itemId);
+  const url = "./?" + q.toString();
+  e.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then(cs => {
+    for (const c of cs) {
+      if (new URL(c.url).origin === location.origin) {
+        c.navigate(url).catch(() => {});
+        return c.focus();
+      }
+    }
+    return clients.openWindow(url);
+  }));
 });
