@@ -6,6 +6,9 @@
 <meta name="theme-color" content="#2B1A2E">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>Marcas Boas e Ruins</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,58 +16,59 @@
 <style>
 :root{
   --bg:#F7F5F2; --surface:#FFFFFF; --ink:#241C27; --muted:#6F6674; --line:#E6E1E8;
-  --good:#1F7A4D; --good-soft:#E3F2EA; --bad:#B3262E; --bad-soft:#FBE7E8;
-  --plum:#2B1A2E; --accent:var(--good); --accent-soft:var(--good-soft);
-  --r:16px;
+  --good:#1F7A4D; --good-soft:#E3F2EA; --bad:#B3262E; --bad-soft:#FBE7E8; --try:#2F6DB5; --try-soft:#E2EDF9;
+  --plum:#2B1A2E; --accent:var(--good); --r:16px;
   font-family:'Figtree',system-ui,sans-serif;
 }
-@media (prefers-color-scheme:dark){
-  :root{--bg:#171218; --surface:#241C27; --ink:#F2EDF3; --muted:#A99FB0; --line:#3A2F3E;
-    --good:#4FC58A; --good-soft:#17342A; --bad:#F0777E; --bad-soft:#3E1D21; --plum:#120C14;}
+:root[data-theme="dark"]{
+  --bg:#171218; --surface:#241C27; --ink:#F2EDF3; --muted:#A99FB0; --line:#3A2F3E;
+  --good:#4FC58A; --good-soft:#17342A; --bad:#F0777E; --bad-soft:#3E1D21; --try:#6FA8F0; --try-soft:#18283D; --plum:#120C14;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-size:16px}
 body{padding-top:env(safe-area-inset-top);padding-bottom:calc(96px + env(safe-area-inset-bottom));min-height:100vh}
-body.bad{--accent:var(--bad);--accent-soft:var(--bad-soft)}
+body.bad{--accent:var(--bad)} body.try{--accent:var(--try)}
 h1,h2,h3{font-family:'Bricolage Grotesque',sans-serif;margin:0}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .hidden{display:none!important}
 
-/* login */
+#splash{position:fixed;inset:0;z-index:100;background:#2B1A2E;color:#fff;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;transition:opacity .4s}
+#splash.out{opacity:0;pointer-events:none}
+#splash .ic{display:flex;gap:10px}
+#splash svg{width:54px;height:54px}
+#splash b{font-family:'Bricolage Grotesque',sans-serif;font-size:1.5rem;font-weight:800}
+
 #auth{max-width:420px;margin:0 auto;padding:56px 24px 24px}
 #auth h1{font-size:2.2rem;line-height:1.05;font-weight:800}
 #auth p{color:var(--muted);margin:10px 0 28px}
 .field{display:block;margin-bottom:14px}
 .field span{display:block;font-size:.85rem;color:var(--muted);margin-bottom:6px}
 .field input,.field select,.field textarea{width:100%;padding:13px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface)}
-.field textarea{resize:vertical;min-height:70px}
+.field textarea{resize:vertical;min-height:64px}
+.check{display:flex;align-items:center;gap:10px;margin:2px 0 14px}
+.check input{width:20px;height:20px}
 .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:14px;border-radius:12px;font-weight:600;background:var(--plum);color:#fff}
-.btn.accent{background:var(--accent);color:#fff}
+.btn.accent{background:var(--accent)}
 .btn.ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
 .btn.danger{background:transparent;color:var(--bad);border:1.5px solid var(--bad)}
 .btn+.btn{margin-top:10px}
 .link{color:var(--muted);text-decoration:underline;padding:10px;display:block;margin:6px auto 0}
 .err{color:var(--bad);font-size:.9rem;min-height:1.2em;margin:4px 0 10px}
 
-/* app */
 header{position:sticky;top:0;z-index:5;background:var(--plum);color:#fff;padding:12px 16px 14px}
-.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.listbtn{display:flex;flex-direction:column;align-items:flex-start;text-align:left;min-width:0}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.listbtn{display:flex;flex-direction:column;align-items:flex-start;text-align:left;min-width:0;flex:1}
 .listbtn small{opacity:.7;font-size:.75rem}
-.listbtn b{font-family:'Bricolage Grotesque',sans-serif;font-size:1.25rem;font-weight:800;max-width:62vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.listbtn b{font-family:'Bricolage Grotesque',sans-serif;font-size:1.25rem;font-weight:800;max-width:52vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .iconbtn{width:42px;height:42px;border-radius:12px;background:rgba(255,255,255,.12);display:grid;place-items:center;color:#fff}
-.tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:14px}
-.tab{display:flex;align-items:center;justify-content:center;gap:10px;padding:14px 8px;border-radius:14px;background:rgba(255,255,255,.1);color:#fff;font-weight:600;transition:background .2s}
-.tab svg{width:26px;height:26px}
-.tab .n{font-size:.8rem;opacity:.8}
-.tab.on.good{background:var(--good);color:#fff}
-.tab.on.bad{background:var(--bad);color:#fff}
-.tab.on.shop{background:var(--good);color:#fff}
-.tab{padding:14px 4px;font-size:.95rem}
-.tab.on .n{opacity:.95}
-body.good .tab.good, body.bad .tab.bad, body.shop .tab.shop{box-shadow:0 0 0 2px rgba(255,255,255,.55)}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.tab{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px;border-radius:14px;background:rgba(255,255,255,.1);color:#fff;font-weight:600;font-size:.85rem}
+.tab svg{width:24px;height:24px}
+.tab .n{font-size:.75rem;opacity:.85;font-weight:500}
+.tab.on{box-shadow:0 0 0 2px rgba(255,255,255,.6)}
+.tab.on.good{background:var(--good);color:#fff}.tab.on.bad{background:var(--bad);color:#fff}.tab.on.try{background:var(--try);color:#fff}.tab.on.shop{background:var(--good);color:#fff}
 
 .tools{padding:14px 16px 4px}
 .search{width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface)}
@@ -75,53 +79,82 @@ body.good .tab.good, body.bad .tab.bad, body.shop .tab.shop{box-shadow:0 0 0 2px
 
 main{padding:8px 16px}
 .cat{margin-top:18px}
-.cat h3{font-size:1rem;display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid var(--accent);padding-bottom:6px;margin-bottom:8px}
+.cat h3{font-size:1rem;display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid var(--cc,var(--accent));padding-bottom:6px;margin-bottom:8px}
 .cat h3 small{color:var(--muted);font-family:'Figtree';font-weight:500}
-.item{display:block;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:var(--r);padding:12px 14px;margin-bottom:8px}
+.item{display:block;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--cc,var(--accent));border-radius:var(--r);padding:12px 14px;margin-bottom:8px}
 .item b{display:block;font-weight:600}
+.stars{color:#E0A100;letter-spacing:1px;font-size:.85rem;font-weight:400}
+.tagx{display:inline-block;font-size:.72rem;font-weight:600;padding:2px 8px;border-radius:99px;margin:4px 6px 0 0;background:var(--line);color:var(--ink)}
+.tagx.warn{background:var(--bad-soft);color:var(--bad)}
 .item .note{color:var(--muted);font-size:.92rem;margin-top:2px}
 .item .by{color:var(--muted);font-size:.76rem;margin-top:6px}
 .empty{text-align:center;color:var(--muted);padding:48px 20px}
 .empty b{display:block;color:var(--ink);font-size:1.1rem;margin-bottom:6px}
-
 .fab{position:fixed;right:18px;bottom:calc(20px + env(safe-area-inset-bottom));width:62px;height:62px;border-radius:20px;background:var(--accent);color:#fff;display:grid;place-items:center;box-shadow:0 8px 24px rgba(0,0,0,.28)}
 .fab svg{width:28px;height:28px}
 
-/* sheets */
+.hh{font-size:1.05rem;margin:22px 0 10px}
+#home{padding:8px 16px}
+.menu{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mbtn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:14px;border-radius:var(--r);background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--c,var(--plum))}
+.mbtn span{font-size:1.6rem}.mbtn small{color:var(--muted)}
+.hcard{display:flex;flex-direction:column;gap:2px;width:100%;text-align:left;padding:12px 14px;margin-bottom:8px;border-radius:var(--r);background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--c)}
+.hcard small{color:var(--muted)}
+.hb{font-size:.75rem;font-weight:700;color:var(--c)}
 .overlay{position:fixed;inset:0;background:rgba(10,5,12,.55);z-index:20;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--bg);width:100%;max-width:520px;max-height:92vh;overflow-y:auto;border-radius:24px 24px 0 0;padding:20px 20px calc(24px + env(safe-area-inset-bottom));animation:up .22s ease-out}
 @keyframes up{from{transform:translateY(30px);opacity:.4}to{transform:none;opacity:1}}
-@media (prefers-reduced-motion:reduce){.sheet{animation:none}.tab{transition:none}}
+@media (prefers-reduced-motion:reduce){.sheet{animation:none}#splash{transition:none}}
 .sheet h2{font-size:1.3rem;margin-bottom:16px}
-.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
-.seg button{padding:12px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);font-weight:600;display:flex;gap:8px;align-items:center;justify-content:center}
-.seg svg{width:20px;height:20px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.seg.two{grid-template-columns:repeat(3,1fr)}
+.seg button{padding:11px 4px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);font-weight:600;font-size:.9rem;display:flex;gap:6px;align-items:center;justify-content:center}
+.seg svg{width:18px;height:18px}
 .seg .g.on{background:var(--good);border-color:var(--good);color:#fff}
 .seg .b.on{background:var(--bad);border-color:var(--bad);color:#fff}
+.seg .t.on{background:var(--try);border-color:var(--try);color:#fff}
+.seg .s.on{background:var(--plum);border-color:var(--plum);color:#fff}
+.starsin{display:flex;gap:4px;margin-bottom:14px}
+.starsin button{font-size:2rem;line-height:1;color:var(--line);padding:2px 4px}
+.starsin button.on{color:#E0A100}
 .listrow{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;padding:14px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface);margin-bottom:8px}
 .listrow.on{border-color:var(--plum);box-shadow:inset 0 0 0 1px var(--plum)}
 .listrow small{color:var(--muted)}
+.catrow{display:flex;align-items:center;gap:6px;padding:10px 12px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface);margin-bottom:8px}
+.catrow span{flex:1;min-width:0}
+.catrow small{color:var(--muted)}
+.mini{width:38px;height:38px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-size:1.05rem}
 .code{font-family:'Bricolage Grotesque',sans-serif;font-size:2rem;font-weight:800;letter-spacing:.18em;text-align:center;padding:14px;border-radius:14px;background:var(--surface);border:1.5px dashed var(--muted);margin:10px 0 12px}
 .sep{height:1px;background:var(--line);margin:20px 0}
 .who{color:var(--muted);font-size:.85rem;margin-bottom:10px;word-break:break-all}
+.hist{padding:10px 0;border-bottom:1px solid var(--line);font-size:.92rem}
+.hist small{display:block;color:var(--muted)}
 .shopadd{display:flex;gap:8px;padding:14px 16px 4px}
-.shopadd input{padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface)}
+.shopadd input{padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink)}
 .shopadd #sName{flex:1;min-width:0}
-.shopadd #sQty{width:76px;text-align:center}
+.shopadd #sQty{width:72px;text-align:center}
 .shopadd button{width:52px;border-radius:12px;background:var(--good);color:#fff;font-size:1.5rem;font-weight:700}
 .shoprow{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin-bottom:8px}
 .shoprow .chk{flex:none;width:30px;height:30px;border-radius:9px;border:2.5px solid var(--good);display:grid;place-items:center;color:#fff;font-weight:800}
 .shoprow.done .chk{background:var(--good)}
 .shoprow .tx{flex:1;min-width:0}
 .shoprow.done .tx b{color:var(--muted);text-decoration:line-through}
+.shoprow .by{color:var(--muted);font-size:.76rem;margin-top:2px}
 .shoprow .del{color:var(--muted);font-size:1.15rem;padding:6px}
 .clearbtn{display:block;margin:14px auto 0;color:var(--muted);text-decoration:underline;padding:10px}
-.toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--plum);color:#fff;padding:10px 16px;border-radius:12px;z-index:40;font-size:.92rem}
+.toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--plum);color:#fff;padding:10px 16px;border-radius:12px;z-index:40;font-size:.92rem;width:max-content;max-width:90vw}
 </style>
 </head>
 <body>
 
-<!-- ============ LOGIN ============ -->
+<div id="splash">
+  <div class="ic">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#4FC58A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 11v9H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3zM7 11l4-8a2.5 2.5 0 0 1 2.5 2.5V9H19a2 2 0 0 1 2 2.3l-1.2 7A2 2 0 0 1 17.8 20H7"/></svg>
+    <svg viewBox="0 0 24 24" fill="none" stroke="#F0777E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transform:scaleY(-1)"><path d="M7 11v9H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3zM7 11l4-8a2.5 2.5 0 0 1 2.5 2.5V9H19a2 2 0 0 1 2 2.3l-1.2 7A2 2 0 0 1 17.8 20H7"/></svg>
+  </div>
+  <b>Marcas boas e ruins</b>
+</div>
+
 <section id="auth" class="hidden">
   <h1>Marcas boas<br>e ruins</h1>
   <p>As listas do casal, num lugar só. Entre para ver e editar junto.</p>
@@ -134,10 +167,12 @@ main{padding:8px 16px}
   <button class="link" id="aSwitch">Ainda não tenho conta</button>
 </section>
 
-<!-- ============ APP ============ -->
 <div id="app" class="hidden">
   <header>
     <div class="top">
+      <button class="iconbtn lv" id="goHome" aria-label="Voltar ao início">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
       <button class="listbtn" id="openLists" aria-label="Trocar ou compartilhar lista">
         <small>Lista · toque para trocar ou compartilhar</small>
         <b id="listName">—</b>
@@ -145,33 +180,41 @@ main{padding:8px 16px}
       <button class="iconbtn" id="openLists2" aria-label="Compartilhar">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
       </button>
+      <button class="iconbtn" id="openSet" aria-label="Configurações">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="9" cy="7" r="2" fill="#2B1A2E"/><circle cx="15" cy="12" r="2" fill="#2B1A2E"/><circle cx="8" cy="17" r="2" fill="#2B1A2E"/></svg>
+      </button>
     </div>
-    <div class="tabs">
-      <button class="tab good on" id="tabGood">
+    <div class="tabs lv">
+      <button class="tab good on" data-t="good">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 11v9H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3zM7 11l4-8a2.5 2.5 0 0 1 2.5 2.5V9H19a2 2 0 0 1 2 2.3l-1.2 7A2 2 0 0 1 17.8 20H7"/></svg>
-        <span>Boas <span class="n" id="nGood"></span></span>
+        <span>Boas</span><span class="n" id="nGood"></span>
       </button>
-      <button class="tab shop" id="tabShop">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
-        <span>Compras <span class="n" id="nShop"></span></span>
-      </button>
-      <button class="tab bad" id="tabBad">
+      <button class="tab bad" data-t="bad">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transform:scaleY(-1)"><path d="M7 11v9H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3zM7 11l4-8a2.5 2.5 0 0 1 2.5 2.5V9H19a2 2 0 0 1 2 2.3l-1.2 7A2 2 0 0 1 17.8 20H7"/></svg>
-        <span>Ruins <span class="n" id="nBad"></span></span>
+        <span>Ruins</span><span class="n" id="nBad"></span>
+      </button>
+      <button class="tab shop" data-t="shop">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+        <span>Compras</span><span class="n" id="nShop"></span>
+      </button>
+      <button class="tab try" data-t="try">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2.5 14.9 8.9 21.8 9.6 16.6 14.2 18.1 21 12 17.5 5.9 21 7.4 14.2 2.2 9.6 9.1 8.9"/></svg>
+        <span>Provar</span><span class="n" id="nTry"></span>
       </button>
     </div>
   </header>
 
-  <div class="tools" id="tools"><input class="search" id="search" type="search" placeholder="Buscar marca ou observação"></div>
-  <div class="shopadd hidden" id="shopAdd">
+  <div class="tools lv"><input class="search" id="search" type="search" placeholder="Buscar em todas as abas"></div>
+  <div class="shopadd lv hidden" id="shopAdd">
     <input id="sName" placeholder="Adicionar item… ex.: Café" autocomplete="off" enterkeyhint="done">
     <input id="sQty" placeholder="Qtd" autocomplete="off" enterkeyhint="done">
     <button id="sGo" aria-label="Adicionar à lista de compras">+</button>
   </div>
-  <div class="chips" id="chips"></div>
-  <main id="content"></main>
+  <div class="chips lv" id="chips"></div>
+  <section id="home" class="hidden"></section>
+  <main id="content" class="lv"></main>
 
-  <button class="fab" id="fab" aria-label="Adicionar produto">
+  <button class="fab lv" id="fab" aria-label="Adicionar produto">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
   </button>
 </div>
@@ -183,10 +226,10 @@ main{padding:8px 16px}
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
   GoogleAuthProvider, signInWithPopup, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, collection, doc, addDoc, setDoc, getDoc, updateDoc, deleteDoc, onSnapshot,
-  query, where, serverTimestamp, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
+  collection, doc, addDoc, setDoc, getDoc, getDocs, updateDoc, deleteDoc, onSnapshot,
+  query, where, orderBy, limit, serverTimestamp, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-/* ====== COLE AQUI A CONFIGURAÇÃO DO SEU PROJETO FIREBASE ====== */
 const firebaseConfig = {
   apiKey: "AIzaSyB4CUawMDCq8hMBdSjQSuGxzqciZz8Lb2k",
   authDomain: "marcas-boas-ruins.firebaseapp.com",
@@ -196,28 +239,58 @@ const firebaseConfig = {
   appId: "1:569774940333:web:ed69c9a65ca067ecea2624",
   measurementId: "G-4M75M1LEWY"
 };
-/* =============================================================== */
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
-const db = getFirestore(app);
+let db;
+try { db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); }
+catch { db = getFirestore(app); }
+
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(()=>{}));
+
+const P = new URLSearchParams(location.search);
+history.replaceState({}, "", location.pathname);
 
 const DEFAULT_CATS = ["Vinho","Cerveja","Refrigerante","Suco","Congelado","Sushi","Lanches","Comida","Diversos","Cápsulas de café"];
+const TYPES = ["good","bad","try"];
+const TN = { good:"Marcas boas", bad:"Marcas ruins", try:"Para experimentar", shop:"Lista de compras" };
+const TE = { good:"👍", bad:"👎", try:"⭐" };
+const EMO = [["vinho","🍷"],["cerv","🍺"],["chopp","🍺"],["refri","🥤"],["suco","🧃"],["agua","💧"],["congel","🧊"],["sushi","🍣"],["lanche","🍔"],["comida","🍽️"],["capsula","☕"],["cafe","☕"],["diverso","📦"],["queijo","🧀"],["carne","🥩"],["doce","🍫"],["pao","🍞"],["frut","🍎"],["limp","🧼"]];
+
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const norm = s => String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+const norm = s => String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+const emo = c => (EMO.find(([k]) => norm(c).includes(k)) || [0,"🏷️"])[1];
+const hue = c => { let h=0; for(const ch of norm(c)) h=(h*31+ch.charCodeAt(0))%360; return h; };
+const me = () => user.displayName || user.email;
+const fmt = (ts, time) => { const d = ts?.toDate ? ts.toDate() : null; if(!d) return ""; return d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"}) + (time ? " " + d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}) : ""); };
+const stars = n => n ? "★".repeat(n) + "☆".repeat(5-n) : "";
 
-let user = null, lists = [], listId = null, items = [];
-let tab = "good", catFilter = "", q = "";
-let unsubLists = null, unsubItems = null;
-let signup = false;
+let user=null, lists=[], listId=null, items=[], tab="good", view="home", catFilter="", q="";
+let unsubLists=null, unsubItems=null, signup=false, deferred=null;
 
-const ICON_UP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 11v9H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3zM7 11l4-8a2.5 2.5 0 0 1 2.5 2.5V9H19a2 2 0 0 1 2 2.3l-1.2 7A2 2 0 0 1 17.8 20H7"/></svg>';
-const ICON_DOWN = ICON_UP.replace('<svg ','<svg style="transform:scaleY(-1)" ');
+/* ---------- tema ---------- */
+const applyTheme = () => {
+  const t = localStorage.getItem("marcas:tema") || "auto";
+  const dark = t==="dark" || (t==="auto" && matchMedia("(prefers-color-scheme:dark)").matches);
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  document.querySelector('meta[name=theme-color]').content = dark ? "#120C14" : "#2B1A2E";
+};
+applyTheme();
+matchMedia("(prefers-color-scheme:dark)").addEventListener("change", applyTheme);
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; });
+setTimeout(() => { $("#splash").classList.add("out"); setTimeout(()=>$("#splash").remove(), 500); }, 1100);
 
-function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.remove("hidden");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.add("hidden"),2400)}
+function toast(msg,label,fn){
+  const t=$("#toast");
+  t.innerHTML = esc(msg) + (label ? ` <button id="tAct" style="margin-left:10px;font-weight:700;text-decoration:underline;color:#fff">${esc(label)}</button>` : "");
+  t.classList.remove("hidden");
+  if(label) $("#tAct").onclick = () => { t.classList.add("hidden"); fn(); };
+  clearTimeout(toast.t); toast.t = setTimeout(()=>t.classList.add("hidden"), label ? 7000 : 2400);
+}
+const log = text => addDoc(collection(db,"lists",listId,"history"),{text,by:me(),createdAt:serverTimestamp()}).catch(()=>{});
 
-/* ---------- AUTH ---------- */
+/* ---------- auth ---------- */
 function drawAuth(){
   $("#nameField").classList.toggle("hidden",!signup);
   $("#aGo").textContent = signup ? "Criar conta" : "Entrar";
@@ -227,17 +300,13 @@ function drawAuth(){
 $("#aSwitch").onclick = () => { signup=!signup; $("#aErr").textContent=""; drawAuth(); };
 function authErr(e){
   const m = {
-    "auth/invalid-credential":"E-mail ou senha incorretos.",
-    "auth/wrong-password":"E-mail ou senha incorretos.",
-    "auth/user-not-found":"E-mail ou senha incorretos.",
+    "auth/invalid-credential":"E-mail ou senha incorretos.","auth/wrong-password":"E-mail ou senha incorretos.","auth/user-not-found":"E-mail ou senha incorretos.",
     "auth/email-already-in-use":"Esse e-mail já tem conta. Toque em “Já tenho conta”.",
-    "auth/weak-password":"A senha precisa ter pelo menos 6 caracteres.",
-    "auth/invalid-email":"Esse e-mail não parece válido.",
+    "auth/weak-password":"A senha precisa ter pelo menos 6 caracteres.","auth/invalid-email":"Esse e-mail não parece válido.",
     "auth/popup-closed-by-user":"Login cancelado.",
     "auth/operation-not-allowed":"Esse tipo de login não está ativado no Firebase (Authentication > Método de login).",
     "auth/unauthorized-domain":"Domínio não autorizado. Adicione o domínio da Vercel em Authentication > Configurações > Domínios autorizados.",
     "auth/invalid-api-key":"Chave do Firebase inválida. Confira o firebaseConfig no index.html.",
-    "auth/api-key-not-valid.-please-pass-a-valid-api-key.":"Chave do Firebase inválida. Confira o firebaseConfig no index.html.",
     "auth/network-request-failed":"Sem conexão com o Firebase. Verifique a internet."
   };
   console.error(e);
@@ -245,169 +314,197 @@ function authErr(e){
 }
 $("#aGo").onclick = async () => {
   $("#aErr").textContent = "";
-  const email = $("#aEmail").value.trim(), pass = $("#aPass").value;
+  const email=$("#aEmail").value.trim(), pass=$("#aPass").value;
   try{
     if(signup){
-      const name = $("#aName").value.trim();
+      const name=$("#aName").value.trim();
       if(!name){ $("#aErr").textContent="Digite seu nome."; return; }
       const c = await createUserWithEmailAndPassword(auth,email,pass);
       await updateProfile(c.user,{displayName:name});
     } else await signInWithEmailAndPassword(auth,email,pass);
   }catch(e){authErr(e)}
 };
-$("#aGoogle").onclick = async () => {
-  try{ await signInWithPopup(auth,new GoogleAuthProvider()) }catch(e){authErr(e)}
-};
+$("#aGoogle").onclick = async () => { try{ await signInWithPopup(auth,new GoogleAuthProvider()) }catch(e){authErr(e)} };
 
 onAuthStateChanged(auth, u => {
   user = u;
   if(!u){
-    unsubLists?.(); unsubItems?.(); lists=[]; items=[]; listId=null;
-    $("#app").classList.add("hidden"); $("#auth").classList.remove("hidden"); drawAuth();
-    return;
+    unsubLists?.(); unsubItems?.(); lists=[]; items=[]; listId=null; startLists.init=false;
+    $("#app").classList.add("hidden"); $("#auth").classList.remove("hidden"); drawAuth(); return;
   }
   $("#auth").classList.add("hidden"); $("#app").classList.remove("hidden");
   startLists();
-  const params = new URLSearchParams(location.search);
-  const c = params.get("codigo");
-  if(c){ history.replaceState({},"",location.pathname); joinByCode(c); }
+  if(P.get("codigo")){ const c=P.get("codigo"); P.delete("codigo"); joinByCode(c); }
 });
 
-/* ---------- LISTAS ---------- */
+/* ---------- listas ---------- */
 function startLists(){
   unsubLists?.();
   unsubLists = onSnapshot(query(collection(db,"lists"),where("members","array-contains",user.uid)), snap => {
-    lists = snap.docs.map(d => ({id:d.id,...d.data()})).sort((a,b)=>a.name.localeCompare(b.name));
+    lists = snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.name.localeCompare(b.name));
     if(!lists.length){
       listId=null; items=[]; unsubItems?.(); render();
       if(!startLists.asked){ startLists.asked=true; openLists(true); }
       return;
     }
     const saved = localStorage.getItem("marcas:list");
+    const was = listId;
     if(!lists.find(l=>l.id===listId)) listId = lists.find(l=>l.id===saved)?.id || lists[0].id;
-    watchItems(); render();
+    if(listId!==was) watchItems();
+    render();
+    if(!startLists.init){
+      startLists.init = true;
+      if(TYPES.includes(P.get("aba"))){ tab=P.get("aba"); view="list"; render(); }
+      if(P.get("novo")) setTimeout(()=>openItem(null),300);
+    }
   }, e => console.error(e));
 }
 function watchItems(){
   unsubItems?.();
-  unsubItems = onSnapshot(collection(db,"lists",listId,"items"), snap => {
-    items = snap.docs.map(d=>({id:d.id,...d.data()}));
-    render();
-  });
+  unsubItems = onSnapshot(collection(db,"lists",listId,"items"), snap => { items = snap.docs.map(d=>({id:d.id,...d.data()})); render(); });
 }
-function selectList(id){
-  listId=id; localStorage.setItem("marcas:list",id); catFilter=""; closeModal(); watchItems(); render();
-}
+function selectList(id){ listId=id; localStorage.setItem("marcas:list",id); catFilter=""; closeModal(); watchItems(); render(); }
 const curList = () => lists.find(l=>l.id===listId);
-
-function genCode(){
-  const a="ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let s="";
-  for(let i=0;i<6;i++) s+=a[Math.floor(Math.random()*a.length)];
-  return s;
-}
+function genCode(){ const a="ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let s=""; for(let i=0;i<6;i++) s+=a[Math.floor(Math.random()*a.length)]; return s; }
 async function createList(name){
-  name = name.trim(); if(!name) return;
-  const code = genCode();
+  name=name.trim(); if(!name) return;
+  const code=genCode();
   const ref = await addDoc(collection(db,"lists"),{name,ownerId:user.uid,members:[user.uid],code,createdAt:serverTimestamp()});
   await setDoc(doc(db,"invites",code),{listId:ref.id});
-  localStorage.setItem("marcas:list",ref.id); listId=ref.id;
-  toast("Lista criada");
+  localStorage.setItem("marcas:list",ref.id); listId=ref.id; toast("Lista criada");
 }
 async function joinByCode(code){
-  code = String(code||"").trim().toUpperCase(); if(!code) return;
+  code=String(code||"").trim().toUpperCase(); if(!code) return;
   try{
     const inv = await getDoc(doc(db,"invites",code));
-    if(!inv.exists()){ toast("Código não encontrado"); return false; }
+    if(!inv.exists()){ toast("Código não encontrado"); return; }
     const id = inv.data().listId;
     await updateDoc(doc(db,"lists",id),{members:arrayUnion(user.uid)});
-    localStorage.setItem("marcas:list",id); listId=id; closeModal();
-    toast("Você entrou na lista"); return true;
-  }catch(e){ console.error(e); toast("Não foi possível entrar na lista"); return false; }
+    localStorage.setItem("marcas:list",id); listId=id; closeModal(); toast("Você entrou na lista");
+  }catch(e){ console.error(e); toast("Não foi possível entrar na lista"); }
 }
 async function leaveList(){
   if(!confirm("Sair desta lista? Você deixa de vê-la, mas as outras pessoas continuam com ela.")) return;
-  const id = listId; listId=null; closeModal();
+  const id=listId; listId=null; closeModal();
   await updateDoc(doc(db,"lists",id),{members:arrayRemove(user.uid)});
 }
 
-/* ---------- RENDER ---------- */
+/* ---------- agrupamento e textos ---------- */
+function grouped(arr){
+  const g={}; arr.forEach(i=>(g[i.category||"Sem categoria"] ||= []).push(i));
+  const o = curList()?.catOrder || [];
+  return Object.keys(g).sort((a,b)=>{ const x=o.indexOf(a), y=o.indexOf(b); return (x<0?999:x)-(y<0?999:y) || a.localeCompare(b); })
+    .map(c=>[c, g[c].sort((a,b)=>a.name.localeCompare(b.name))]);
+}
+const allCats = () => grouped(items).map(([c,l])=>[c,l.length]);
+const line = i => i.name + (i.rating ? " " + stars(i.rating) : "") + (i.note ? " (" + i.note + ")" : "");
+
+/* ---------- render ---------- */
 function render(){
-  document.body.className = tab;
-  $("#tabGood").classList.toggle("on",tab==="good");
-  $("#tabBad").classList.toggle("on",tab==="bad");
-  $("#tabShop").classList.toggle("on",tab==="shop");
-  $("#tools").classList.toggle("hidden",tab==="shop");
-  $("#chips").classList.toggle("hidden",tab==="shop");
-  $("#shopAdd").classList.toggle("hidden",tab!=="shop");
+  document.body.classList.toggle("bad",tab==="bad");
+  document.body.classList.toggle("try",tab==="try");
+  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("on",b.dataset.t===tab));
   const l = curList();
   $("#listName").textContent = l ? l.name : "Sem lista";
   $("#nGood").textContent = items.filter(i=>i.type==="good").length;
   $("#nBad").textContent = items.filter(i=>i.type==="bad").length;
+  $("#nTry").textContent = items.filter(i=>i.type==="try").length;
   $("#nShop").textContent = items.filter(i=>i.type==="shop"&&!i.done).length || "";
-
+  const home = view==="home";
+  $("#home").classList.toggle("hidden",!home);
+  document.querySelectorAll(".lv").forEach(e=>e.classList.toggle("hidden",home));
+  $("#shopAdd").classList.toggle("hidden", home || tab!=="shop");
+  if(home){ renderHome(); return; }
   if(tab==="shop"){ renderShop(); return; }
-  const mine = items.filter(i=>i.type===tab);
-  const cats = [...new Set(mine.map(i=>i.category||"Sem categoria"))].sort((a,b)=>a.localeCompare(b));
+
+  const base = q ? items.filter(i=>i.type!=="shop") : items.filter(i=>i.type===tab);
+  const cats = grouped(base).map(g=>g[0]);
   if(catFilter && !cats.includes(catFilter)) catFilter="";
   $("#chips").innerHTML = cats.length>1
-    ? `<button class="chip ${catFilter?"":"on"}" data-c="">Todas</button>` + cats.map(c=>`<button class="chip ${catFilter===c?"on":""}" data-c="${esc(c)}">${esc(c)}</button>`).join("")
-    : "";
+    ? `<button class="chip ${catFilter?"":"on"}" data-c="">Todas</button>` + cats.map(c=>`<button class="chip ${catFilter===c?"on":""}" data-c="${esc(c)}">${emo(c)} ${esc(c)}</button>`).join("") : "";
   $("#chips").querySelectorAll(".chip").forEach(b=>b.onclick=()=>{catFilter=b.dataset.c;render()});
 
   const nq = norm(q);
-  const shown = mine.filter(i =>
-    (!catFilter || (i.category||"Sem categoria")===catFilter) &&
-    (!nq || norm(i.name).includes(nq) || norm(i.note).includes(nq)));
+  const shown = base.filter(i => (!catFilter || (i.category||"Sem categoria")===catFilter) &&
+    (!nq || norm(i.name).includes(nq) || norm(i.note).includes(nq) || norm(i.store).includes(nq)));
 
-  if(!l){
-    $("#content").innerHTML = `<div class="empty"><b>Você ainda não tem uma lista</b>Toque no nome acima para criar uma ou entrar com o código que seu par enviou.</div>`;
-    return;
-  }
+  if(!l){ $("#content").innerHTML = `<div class="empty"><b>Você ainda não tem uma lista</b>Toque no nome acima para criar uma ou entrar com o código que seu par enviou.</div>`; return; }
   if(!shown.length){
-    $("#content").innerHTML = mine.length
+    $("#content").innerHTML = base.length
       ? `<div class="empty"><b>Nada encontrado</b>Tente outra busca ou outra categoria.</div>`
-      : `<div class="empty"><b>${tab==="good"?"Nenhuma marca boa ainda":"Nenhuma marca ruim ainda"}</b>Toque no + para adicionar o primeiro produto.</div>`;
+      : `<div class="empty"><b>Nenhum produto em “${TN[tab]}” ainda</b>Toque no + para adicionar o primeiro.</div>`;
     return;
   }
-  const groups = {};
-  shown.forEach(i=>{(groups[i.category||"Sem categoria"] ||= []).push(i)});
-  $("#content").innerHTML = Object.keys(groups).sort((a,b)=>a.localeCompare(b)).map(c=>{
-    const rows = groups[c].sort((a,b)=>a.name.localeCompare(b.name)).map(i=>`
+  const conflict = i => (i.type==="good"||i.type==="bad") && items.some(o=>o.id!==i.id && norm(o.name)===norm(i.name) && (o.type==="good"||o.type==="bad") && o.type!==i.type);
+  $("#content").innerHTML = grouped(shown).map(([c,list]) => `
+    <section class="cat" style="--cc:hsl(${hue(c)} 55% 46%)">
+      <h3>${emo(c)} ${esc(c)} <small>${list.length}</small></h3>
+      ${list.map(i=>`
       <button class="item" data-id="${i.id}">
-        <b>${esc(i.name)}</b>
+        <b>${esc(i.name)} ${i.rating?`<span class="stars">${stars(i.rating)}</span>`:""}</b>
         ${i.note?`<div class="note">${esc(i.note)}</div>`:""}
-        <div class="by">${esc(i.addedByName||"")}</div>
-      </button>`).join("");
-    return `<section class="cat"><h3>${esc(c)} <small>${groups[c].length}</small></h3>${rows}</section>`;
-  }).join("");
+        <div>
+          ${q?`<span class="tagx">${TE[i.type]} ${esc(TN[i.type])}</span>`:""}
+          ${conflict(i)?`<span class="tagx warn">⚠ também em ${i.type==="good"?"ruins":"boas"}</span>`:""}
+          ${i.retry?`<span class="tagx">🔁 provar de novo</span>`:""}
+          ${i.store?`<span class="tagx">🏪 ${esc(i.store)}</span>`:""}
+          ${i.likedBy?`<span class="tagx">❤ ${esc(i.likedBy)}</span>`:""}
+        </div>
+        <div class="by">Adicionado por ${esc(i.addedByName||"—")}${fmt(i.createdAt)?" em "+fmt(i.createdAt):""}${i.editedByName?` · editado por ${esc(i.editedByName)}`:""}</div>
+      </button>`).join("")}
+    </section>`).join("");
   $("#content").querySelectorAll(".item").forEach(b=>b.onclick=()=>openItem(items.find(i=>i.id===b.dataset.id)));
 }
-$("#tabGood").onclick = () => { tab="good"; catFilter=""; render(); };
-$("#tabBad").onclick  = () => { tab="bad";  catFilter=""; render(); };
-$("#tabShop").onclick = () => { tab="shop"; catFilter=""; render(); };
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{ tab=b.dataset.t; catFilter=""; view="list"; render(); });
 $("#search").oninput = e => { q=e.target.value; render(); };
-$("#fab").onclick = () => {
-  if(!listId) return openLists(true);
-  if(tab==="shop"){ $("#sName").focus(); return; }
-  openItem(null);
-};
+$("#fab").onclick = () => { if(!listId) return openLists(true); if(tab==="shop"&&view!=="home"){ $("#sName").focus(); return; } openItem(null); };
 $("#openLists").onclick = $("#openLists2").onclick = () => openLists(false);
+$("#openSet").onclick = openSettings;
+$("#goHome").onclick = () => { view="home"; q=""; $("#search").value=""; render(); scrollTo(0,0); };
 
-/* ---------- LISTA DE COMPRAS COMPARTILHADA ---------- */
+/* ---------- tela de início ---------- */
+function renderHome(){
+  const l=curList(), cnt=t=>items.filter(i=>i.type===t).length;
+  const ts=i=>i.createdAt?.toMillis?.() ?? Date.now();
+  const rec=t=>items.filter(i=>i.type===t).sort((a,b)=>ts(b)-ts(a)).slice(0,5);
+  const g=rec("good"), b=rec("bad"), mix=[];
+  for(let k=0;k<5;k++){ if(g[k]) mix.push(g[k]); if(b[k]) mix.push(b[k]); }
+  const card=i=>`<button class="hcard" data-id="${i.id}" style="--c:var(--${i.type})">
+      <span class="hb">${TE[i.type]} ${i.type==="good"?"Marca boa":"Marca ruim"}</span>
+      <b>${esc(i.name)}</b>
+      <small>${emo(i.category)} ${esc(i.category||"Sem categoria")}${i.note?" · "+esc(i.note):""}</small>
+      <small>${esc(i.addedByName||"")}${fmt(i.createdAt)?" · "+fmt(i.createdAt):""}</small></button>`;
+  $("#home").innerHTML = `
+    <h2 class="hh">Menu</h2>
+    <div class="menu">
+      <button class="mbtn" data-go="good" style="--c:var(--good)"><span>👍</span><b>Marcas boas</b><small>${cnt("good")} produtos</small></button>
+      <button class="mbtn" data-go="bad" style="--c:var(--bad)"><span>👎</span><b>Marcas ruins</b><small>${cnt("bad")} produtos</small></button>
+      <button class="mbtn" data-go="try" style="--c:var(--try)"><span>⭐</span><b>Para provar</b><small>${cnt("try")} produtos</small></button>
+      <button class="mbtn" data-go="shop" style="--c:var(--good)"><span>🛒</span><b>Lista de compras</b><small>${items.filter(i=>i.type==="shop"&&!i.done).length} pra comprar</small></button>
+      <button class="mbtn" data-act="add"><span>➕</span><b>Adicionar produto</b></button>
+      <button class="mbtn" data-act="lists"><span>👥</span><b>Listas e compartilhar</b></button>
+      <button class="mbtn" data-act="set"><span>⚙️</span><b>Configurações</b></button>
+    </div>
+    <h2 class="hh">Últimas marcas adicionadas</h2>
+    ${!l ? `<div class="empty"><b>Você ainda não tem uma lista</b>Toque em “Listas e compartilhar” para criar uma ou entrar com um código.</div>`
+      : mix.length ? mix.map(card).join("") : `<div class="empty"><b>Nada adicionado ainda</b>Toque em “Adicionar produto” para começar.</div>`}`;
+  $("#home").querySelectorAll("[data-go]").forEach(x=>x.onclick=()=>{ tab=x.dataset.go; catFilter=""; view="list"; render(); scrollTo(0,0); });
+  $("#home").querySelectorAll("[data-act]").forEach(x=>x.onclick=()=>{
+    const a=x.dataset.act;
+    if(a==="add") listId ? openItem(null) : openLists(true);
+    else if(a==="lists") openLists(false); else openSettings();
+  });
+  $("#home").querySelectorAll(".hcard").forEach(x=>x.onclick=()=>openItem(items.find(i=>i.id===x.dataset.id)));
+}
+
+/* ---------- lista de compras compartilhada ---------- */
 function renderShop(){
-  const l = curList();
-  if(!l){
-    $("#content").innerHTML = `<div class="empty"><b>Você ainda não tem uma lista</b>Toque no nome acima para criar uma ou entrar com o código que seu par enviou.</div>`;
-    return;
-  }
-  const mine = items.filter(i=>i.type==="shop")
-    .sort((a,b)=>(a.done?1:0)-(b.done?1:0) || a.name.localeCompare(b.name));
-  if(!mine.length){
-    $("#content").innerHTML = `<div class="empty"><b>Lista de compras vazia</b>Adicione o primeiro item no campo acima. O que um adiciona aparece na hora pro outro.</div>`;
-    return;
-  }
-  const pend = mine.filter(i=>!i.done), done = mine.filter(i=>i.done);
-  const row = i => `
+  const l=curList();
+  if(!l){ $("#content").innerHTML = `<div class="empty"><b>Você ainda não tem uma lista</b>Toque no nome acima para criar uma ou entrar com o código que seu par enviou.</div>`; return; }
+  const mine=items.filter(i=>i.type==="shop").sort((a,b)=>(a.done?1:0)-(b.done?1:0)||a.name.localeCompare(b.name));
+  if(!mine.length){ $("#content").innerHTML = `<div class="empty"><b>Lista de compras vazia</b>Adicione o primeiro item no campo acima. O que um adiciona aparece na hora pro outro.</div>`; return; }
+  const pend=mine.filter(i=>!i.done), done=mine.filter(i=>i.done);
+  const row=i=>`
     <div class="shoprow ${i.done?"done":""}">
       <button class="chk" data-chk="${i.id}" aria-label="${i.done?"Desmarcar":"Marcar como comprado"}">${i.done?"✓":""}</button>
       <div class="tx"><b>${esc(i.name)}</b>
@@ -416,43 +513,35 @@ function renderShop(){
       <button class="del" data-del="${i.id}" aria-label="Remover item">✕</button>
     </div>`;
   $("#content").innerHTML =
-    (pend.length?`<section class="cat"><h3>Pra comprar <small>${pend.length}</small></h3>${pend.map(row).join("")}</section>`:"") +
-    (done.length?`<section class="cat"><h3>Já pegou <small>${done.length}</small></h3>${done.map(row).join("")}</section>
-      <button class="clearbtn" id="clearDone">Limpar comprados</button>`:"");
+    (pend.length?`<section class="cat" style="--cc:var(--good)"><h3>🛒 Pra comprar <small>${pend.length}</small></h3>${pend.map(row).join("")}</section>`:"") +
+    (done.length?`<section class="cat" style="--cc:var(--muted)"><h3>✓ Já pegou <small>${done.length}</small></h3>${done.map(row).join("")}</section><button class="clearbtn" id="clearDone">Limpar comprados</button>`:"");
   $("#content").querySelectorAll("[data-chk]").forEach(b=>b.onclick=async()=>{
-    const it = items.find(i=>i.id===b.dataset.chk);
-    await updateDoc(doc(db,"lists",listId,"items",it.id),
-      {done:!it.done, doneByName:!it.done?(user.displayName||user.email):""});
+    const it=items.find(i=>i.id===b.dataset.chk);
+    await updateDoc(doc(db,"lists",listId,"items",it.id),{done:!it.done,doneByName:!it.done?me():""});
   });
   $("#content").querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{
-    const it = items.find(i=>i.id===b.dataset.del);
-    if(confirm(`Remover “${it.name}” da lista de compras?`))
-      await deleteDoc(doc(db,"lists",listId,"items",it.id));
+    const it=items.find(i=>i.id===b.dataset.del);
+    if(confirm(`Remover “${it.name}” da lista de compras?`)) await deleteDoc(doc(db,"lists",listId,"items",it.id));
   });
-  const cd = $("#clearDone");
-  if(cd) cd.onclick = async () => {
+  const cd=$("#clearDone");
+  if(cd) cd.onclick=async()=>{
     if(!confirm("Limpar todos os itens já comprados?")) return;
     await Promise.all(done.map(i=>deleteDoc(doc(db,"lists",listId,"items",i.id))));
     toast("Lista limpa");
   };
 }
-async function addShopItem(name, qty){
-  name = String(name||"").trim(); if(!name || !listId) return false;
+async function addShopItem(name,qty){
+  name=String(name||"").trim(); if(!name||!listId) return false;
   await addDoc(collection(db,"lists",listId,"items"),
-    {name, qty:String(qty||"").trim(), type:"shop", done:false,
-     addedBy:user.uid, addedByName:user.displayName||user.email, createdAt:serverTimestamp()});
+    {name,qty:String(qty||"").trim(),type:"shop",done:false,addedBy:user.uid,addedByName:me(),createdAt:serverTimestamp()});
   return true;
 }
-$("#sGo").onclick = async () => {
-  if(await addShopItem($("#sName").value, $("#sQty").value)){
-    $("#sName").value=""; $("#sQty").value=""; $("#sName").focus();
-  }
+$("#sGo").onclick=async()=>{
+  if(await addShopItem($("#sName").value,$("#sQty").value)){ $("#sName").value=""; $("#sQty").value=""; $("#sName").focus(); }
 };
-["sName","sQty"].forEach(id=>$("#"+id).addEventListener("keydown",e=>{
-  if(e.key==="Enter") $("#sGo").click();
-}));
+["sName","sQty"].forEach(id=>$("#"+id).addEventListener("keydown",e=>{ if(e.key==="Enter") $("#sGo").click(); }));
 
-/* ---------- MODAIS ---------- */
+/* ---------- modais ---------- */
 function closeModal(){ $("#modal").innerHTML=""; }
 function showSheet(html){
   $("#modal").innerHTML = `<div class="overlay" id="ov"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`;
@@ -460,74 +549,88 @@ function showSheet(html){
 }
 
 function openItem(it){
-  const isNew = !it;
-  let type = it?.type || tab;
-  const allCats = [...new Set([...DEFAULT_CATS, ...items.map(i=>i.category).filter(Boolean)])].sort((a,b)=>a.localeCompare(b));
+  const isNew=!it; let type=it?.type||tab, rating=it?.rating||0;
+  const cats=[...new Set([...DEFAULT_CATS,...items.map(i=>i.category).filter(Boolean)])].sort((a,b)=>a.localeCompare(b));
+  const names=[...new Set([me(),...items.flatMap(i=>[i.addedByName,i.editedByName])].filter(Boolean))];
+  const likes=["","Os dois",...names.map(n=>"Só "+n)];
+  if(it?.likedBy && !likes.includes(it.likedBy)) likes.push(it.likedBy);
   showSheet(`
     <h2>${isNew?"Adicionar produto":"Editar produto"}</h2>
     <div class="seg">
-      <button class="g" id="tG">${ICON_UP} Boa</button>
-      <button class="b" id="tB">${ICON_DOWN} Ruim</button>
+      <button class="g" data-t="good">${TE.good} Boa</button>
+      <button class="b" data-t="bad">${TE.bad} Ruim</button>
+      <button class="t" data-t="try">${TE.try} Provar</button>
     </div>
     <label class="field"><span>Produto ou marca</span><input id="fName" value="${esc(it?.name||"")}" placeholder="Ex.: Vinho Balduzzi" autocomplete="off"></label>
     <label class="field"><span>Categoria</span><input id="fCat" list="catList" value="${esc(it?.category||"")}" placeholder="Ex.: Vinho, Cerveja, Congelado" autocomplete="off"></label>
-    <datalist id="catList">${allCats.map(c=>`<option value="${esc(c)}">`).join("")}</datalist>
+    <datalist id="catList">${cats.map(c=>`<option value="${esc(c)}">`).join("")}</datalist>
+    <div class="who" style="margin-bottom:4px">Nota (opcional)</div>
+    <div class="starsin" id="starsIn">${[1,2,3,4,5].map(n=>`<button type="button" data-v="${n}" aria-label="${n} estrelas">★</button>`).join("")}</div>
+    <label class="field"><span>Onde achou (opcional)</span><input id="fStore" value="${esc(it?.store||"")}" placeholder="Ex.: Angeloni, Giassi" autocomplete="off"></label>
+    <label class="field"><span>Quem gostou (opcional)</span><select id="fLike">${likes.map(n=>`<option value="${esc(n)}" ${n===(it?.likedBy||"")?"selected":""}>${n||"—"}</option>`).join("")}</select></label>
+    <label class="check"><input type="checkbox" id="fRetry" ${it?.retry?"checked":""}> Provar de novo</label>
     <label class="field"><span>Observação (opcional)</span><textarea id="fNote" placeholder="Ex.: muito doce, aguado, não é dos melhores">${esc(it?.note||"")}</textarea></label>
     <div class="err" id="fErr"></div>
     <button class="btn accent" id="fSave">Salvar</button>
-    ${!isNew && it.type==="good" ? `<button class="btn ghost" id="fShop">🛒 Pôr na lista de compras</button>` : ""}
+    ${!isNew&&it.type==="good"?`<button class="btn ghost" id="fShop">🛒 Pôr na lista de compras</button>`:""}
     ${isNew?"":`<button class="btn danger" id="fDel">Excluir produto</button>`}
     <button class="btn ghost" id="fCancel">Cancelar</button>`);
   const paint = () => {
-    $("#tG").classList.toggle("on",type==="good"); $("#tB").classList.toggle("on",type==="bad");
-    $("#fSave").style.background = type==="good" ? "var(--good)" : "var(--bad)";
+    $("#modal").querySelectorAll(".seg button").forEach(b=>b.classList.toggle("on",b.dataset.t===type));
+    $("#starsIn").querySelectorAll("button").forEach(b=>b.classList.toggle("on",+b.dataset.v<=rating));
+    $("#fSave").style.background = `var(--${type})`;
   };
   paint();
-  $("#tG").onclick = () => { type="good"; paint(); };
-  $("#tB").onclick = () => { type="bad"; paint(); };
+  $("#modal").querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{type=b.dataset.t;paint()});
+  $("#starsIn").querySelectorAll("button").forEach(b=>b.onclick=()=>{rating = rating===+b.dataset.v ? 0 : +b.dataset.v; paint()});
   $("#fCancel").onclick = closeModal;
   if(isNew) setTimeout(()=>$("#fName").focus(),80);
+
   $("#fSave").onclick = async () => {
-    const name = $("#fName").value.trim();
+    const name=$("#fName").value.trim();
     if(!name){ $("#fErr").textContent="Digite o nome do produto."; return; }
-    const data = {name, type, category:$("#fCat").value.trim(), note:$("#fNote").value.trim()};
+    const dup = items.find(i=>i.id!==it?.id && i.type!=="shop" && norm(i.name)===norm(name));
+    if(dup){
+      const msg = dup.type===type ? `já está em “${TN[dup.type]}”` : `já está em “${TN[dup.type]}” e você está marcando em “${TN[type]}”`;
+      if(!confirm(`“${dup.name}” ${msg}. Salvar mesmo assim?`)) return;
+    }
+    const data = { name, type, category:$("#fCat").value.trim(), note:$("#fNote").value.trim(), rating, store:$("#fStore").value.trim(), likedBy:$("#fLike").value, retry:$("#fRetry").checked };
     try{
       if(isNew){
-        await addDoc(collection(db,"lists",listId,"items"),{...data,addedBy:user.uid,addedByName:user.displayName||user.email,createdAt:serverTimestamp()});
+        await addDoc(collection(db,"lists",listId,"items"),{...data,addedBy:user.uid,addedByName:me(),createdAt:serverTimestamp()});
+        log(`adicionou “${name}” em ${TN[type]}`);
       } else {
-        await updateDoc(doc(db,"lists",listId,"items",it.id),{...data,editedByName:user.displayName||user.email});
+        await updateDoc(doc(db,"lists",listId,"items",it.id),{...data,editedByName:me(),editedAt:serverTimestamp()});
+        log(it.type!==type ? `moveu “${name}” para ${TN[type]}` : `editou “${name}”`);
       }
-      tab = type; closeModal(); render();
+      tab=type; closeModal(); render();
     }catch(e){ console.error(e); $("#fErr").textContent="Não foi possível salvar. Verifique a conexão."; }
   };
-  const fShop = $("#fShop");
-  if(fShop) fShop.onclick = async () => {
-    if(await addShopItem(it.name, "")){ closeModal(); tab="shop"; render(); toast("Na lista de compras 🛒"); }
+  const fShop=$("#fShop");
+  if(fShop) fShop.onclick=async()=>{
+    if(await addShopItem(it.name,"")){ closeModal(); tab="shop"; view="list"; render(); toast("Na lista de compras 🛒"); }
   };
   if(!isNew) $("#fDel").onclick = async () => {
-    if(!confirm(`Excluir “${it.name}”?`)) return;
-    await deleteDoc(doc(db,"lists",listId,"items",it.id)); closeModal();
+    const { id, ...data } = it;
+    await deleteDoc(doc(db,"lists",listId,"items",id));
+    log(`excluiu “${it.name}”`); closeModal();
+    toast("Produto excluído","Desfazer", async () => { await setDoc(doc(db,"lists",listId,"items",id),data); log(`restaurou “${it.name}”`); });
   };
 }
 
 function openLists(firstTime){
-  const l = curList();
-  const rows = lists.map(x=>`
-    <button class="listrow ${x.id===listId?"on":""}" data-id="${x.id}">
-      <span><b>${esc(x.name)}</b><br><small>${x.members.length} ${x.members.length===1?"pessoa":"pessoas"}</small></span>
-      <span>${x.id===listId?"✓":""}</span>
-    </button>`).join("");
+  const l=curList();
   showSheet(`
     <h2>${firstTime && !lists.length ? "Comece por aqui" : "Suas listas"}</h2>
-    ${rows}
-    ${l ? `
+    ${lists.map(x=>`<button class="listrow ${x.id===listId?"on":""}" data-id="${x.id}"><span><b>${esc(x.name)}</b><br><small>${x.members.length} ${x.members.length===1?"pessoa":"pessoas"}</small></span><span>${x.id===listId?"✓":""}</span></button>`).join("")}
+    ${l?`
       <div class="sep"></div>
       <h2>Compartilhar “${esc(l.name)}”</h2>
       <p class="who">Envie o código abaixo. Quem entrar com ele passa a ver e editar esta lista.</p>
       <div class="code">${esc(l.code)}</div>
       <button class="btn accent" id="shWa">Enviar pelo WhatsApp</button>
       <button class="btn ghost" id="shCopy">Copiar link</button>
-      <div class="sep"></div>` : ""}
+      <div class="sep"></div>`:""}
     <h2>Entrar com código</h2>
     <label class="field"><span>Código da lista</span><input id="jCode" maxlength="6" autocapitalize="characters" placeholder="Ex.: K7M2QX"></label>
     <button class="btn" id="jGo">Entrar na lista</button>
@@ -535,20 +638,123 @@ function openLists(firstTime){
     <h2>Nova lista</h2>
     <label class="field"><span>Nome da lista</span><input id="nName" placeholder="Ex.: Nossas marcas"></label>
     <button class="btn" id="nGo">Criar lista</button>
-    <div class="sep"></div>
-    <p class="who">Conectado como ${esc(user.displayName||"")} (${esc(user.email||"")})</p>
-    ${l?`<button class="btn ghost" id="lvList">Sair desta lista</button>`:""}
-    <button class="btn ghost" id="lOut">Sair da conta</button>`);
+    ${l?`<div class="sep"></div><button class="btn ghost" id="lvList">Sair desta lista</button>`:""}`);
   $("#modal").querySelectorAll(".listrow").forEach(b=>b.onclick=()=>selectList(b.dataset.id));
-  const link = l ? `${location.origin}${location.pathname}?codigo=${l.code}` : "";
   if(l){
-    $("#shWa").onclick = () => window.open(`https://wa.me/?text=${encodeURIComponent(`Entra na nossa lista “${l.name}”: ${link}\nCódigo: ${l.code}`)}`,"_blank");
-    $("#shCopy").onclick = async () => { try{await navigator.clipboard.writeText(link);toast("Link copiado")}catch{toast("Código: "+l.code)} };
-    $("#lvList").onclick = leaveList;
+    const link=`${location.origin}${location.pathname}?codigo=${l.code}`;
+    $("#shWa").onclick=()=>window.open(`https://wa.me/?text=${encodeURIComponent(`Entra na nossa lista “${l.name}”: ${link}\nCódigo: ${l.code}`)}`,"_blank");
+    $("#shCopy").onclick=async()=>{ try{await navigator.clipboard.writeText(link);toast("Link copiado")}catch{toast("Código: "+l.code)} };
+    $("#lvList").onclick=leaveList;
   }
-  $("#jGo").onclick = () => joinByCode($("#jCode").value);
-  $("#nGo").onclick = async () => { await createList($("#nName").value); closeModal(); };
-  $("#lOut").onclick = () => { closeModal(); signOut(auth); };
+  $("#jGo").onclick=()=>joinByCode($("#jCode").value);
+  $("#nGo").onclick=async()=>{ await createList($("#nName").value); closeModal(); };
+}
+
+/* ---------- configurações ---------- */
+function openSettings(){
+  const t = localStorage.getItem("marcas:tema") || "auto";
+  showSheet(`
+    <h2>Configurações</h2>
+    <div class="who">Tema</div>
+    <div class="seg">
+      <button class="s" data-th="auto">Auto</button><button class="s" data-th="light">Claro</button><button class="s" data-th="dark">Escuro</button>
+    </div>
+    ${curList()?`
+    <button class="btn ghost" id="sCats">Categorias: ordem e nomes</button>
+    <button class="btn ghost" id="sHist">Histórico de alterações</button>
+    <div class="sep"></div>
+    <button class="btn ghost" id="sCopy">Copiar lista para o WhatsApp</button>
+    <button class="btn ghost" id="sPdf">Exportar em PDF</button>
+    <button class="btn ghost" id="sCsv">Exportar em planilha (CSV)</button>`:""}
+    <div class="sep"></div>
+    <button class="btn ghost" id="sInst">Instalar app</button>
+    <p class="who" style="margin-top:14px">Conectado como ${esc(user.displayName||"")} (${esc(user.email||"")})</p>
+    <button class="btn danger" id="sOut">Sair da conta</button>`);
+  $("#modal").querySelectorAll("[data-th]").forEach(b=>{
+    b.classList.toggle("on",b.dataset.th===t);
+    b.onclick=()=>{ localStorage.setItem("marcas:tema",b.dataset.th); applyTheme(); openSettings(); };
+  });
+  $("#sOut").onclick=()=>{ closeModal(); signOut(auth); };
+  $("#sInst").onclick=async()=>{
+    if(deferred){ deferred.prompt(); deferred=null; }
+    else if(matchMedia("(display-mode: standalone)").matches) toast("O app já está instalado");
+    else alert("No Chrome (Android): toque nos três pontinhos e em “Adicionar à tela inicial”.\nNo iPhone (Safari): toque em Compartilhar e em “Adicionar à Tela de Início”.");
+  };
+  if(curList()){
+    $("#sCats").onclick=openCats; $("#sHist").onclick=openHist;
+    $("#sCopy").onclick=copyList; $("#sPdf").onclick=printPdf; $("#sCsv").onclick=exportCsv;
+  }
+}
+
+/* categorias: ordem e renomear */
+function openCats(){
+  const cs = allCats();
+  showSheet(`
+    <h2>Categorias</h2>
+    <p class="who">Use as setas para mudar a ordem. O lápis renomeia a categoria em todos os produtos.</p>
+    ${cs.length ? cs.map(([c,n],k)=>`
+      <div class="catrow"><span>${emo(c)} <b>${esc(c)}</b> <small>${n}</small></span>
+        <button class="mini" data-a="up" data-c="${esc(c)}" ${k===0?"disabled":""} aria-label="Subir">↑</button>
+        <button class="mini" data-a="down" data-c="${esc(c)}" ${k===cs.length-1?"disabled":""} aria-label="Descer">↓</button>
+        <button class="mini" data-a="ren" data-c="${esc(c)}" aria-label="Renomear">✎</button>
+      </div>`).join("") : `<div class="empty">Ainda não há categorias.</div>`}
+    <button class="btn ghost" id="cBack">Voltar</button>`);
+  $("#cBack").onclick=openSettings;
+  $("#modal").querySelectorAll(".mini").forEach(b=>b.onclick=async()=>{
+    const c=b.dataset.c, a=b.dataset.a, order=allCats().map(x=>x[0]);
+    if(a==="ren"){
+      const nv=(prompt("Novo nome da categoria",c)||"").trim();
+      if(!nv || nv===c) return;
+      await Promise.all(items.filter(i=>(i.category||"Sem categoria")===c).map(i=>updateDoc(doc(db,"lists",listId,"items",i.id),{category:nv})));
+      const o2=order.map(x=>x===c?nv:x); curList().catOrder=o2;
+      await updateDoc(doc(db,"lists",listId),{catOrder:o2}); log(`renomeou a categoria “${c}” para “${nv}”`);
+    } else {
+      const k=order.indexOf(c), j=a==="up"?k-1:k+1;
+      [order[k],order[j]]=[order[j],order[k]]; curList().catOrder=order;
+      await updateDoc(doc(db,"lists",listId),{catOrder:order});
+    }
+    render(); openCats();
+  });
+}
+
+async function openHist(){
+  showSheet(`<h2>Histórico</h2><p class="who">Carregando…</p>`);
+  try{
+    const s = await getDocs(query(collection(db,"lists",listId,"history"),orderBy("createdAt","desc"),limit(60)));
+    const rows = s.docs.map(d=>d.data());
+    showSheet(`<h2>Histórico</h2>${rows.length?rows.map(r=>`<div class="hist"><b>${esc(r.by)}</b> ${esc(r.text)}<small>${esc(fmt(r.createdAt,true))}</small></div>`).join(""):`<div class="empty">Nada registrado ainda.</div>`}<div class="sep"></div><button class="btn ghost" id="hBack">Voltar</button>`);
+  }catch(e){
+    console.error(e);
+    showSheet(`<h2>Histórico</h2><p class="who">Não foi possível carregar. Confira se as regras do Firestore foram atualizadas.</p><button class="btn ghost" id="hBack">Voltar</button>`);
+  }
+  $("#hBack").onclick=openSettings;
+}
+
+/* exportações */
+async function copyList(){
+  const txt = TYPES.map(t=>{
+    const arr=items.filter(i=>i.type===t); if(!arr.length) return "";
+    return `*${TE[t]} ${TN[t]}*\n` + grouped(arr).map(([c,l])=>`${emo(c)} *${c}*\n` + l.map(i=>"• "+line(i)).join("\n")).join("\n\n");
+  }).filter(Boolean).join("\n\n――――――\n\n");
+  try{ await navigator.clipboard.writeText(txt); toast("Lista copiada. É só colar no WhatsApp"); }
+  catch{ window.open("https://wa.me/?text="+encodeURIComponent(txt),"_blank"); }
+}
+function printPdf(){
+  const w=window.open("","_blank"); if(!w){ toast("Libere os pop-ups para exportar"); return; }
+  const body = TYPES.map(t=>{
+    const arr=items.filter(i=>i.type===t); if(!arr.length) return "";
+    return `<h2>${TE[t]} ${esc(TN[t])}</h2>` + grouped(arr).map(([c,l])=>`<h3>${emo(c)} ${esc(c)}</h3><ul>${l.map(i=>`<li>${esc(line(i))}${i.store?` <small>— ${esc(i.store)}</small>`:""}</li>`).join("")}</ul>`).join("");
+  }).join("");
+  w.document.write(`<!doctype html><meta charset="utf-8"><title>${esc(curList().name)}</title><style>body{font:14px system-ui,sans-serif;margin:24px;color:#111}h1{font-size:22px}h2{margin:22px 0 4px;font-size:17px}h3{margin:12px 0 2px;font-size:13px;border-bottom:1px solid #999}ul{margin:4px 0;padding-left:20px}li{margin:2px 0}small{color:#555}</style><h1>${esc(curList().name)}</h1>${body}`);
+  w.document.close(); setTimeout(()=>w.print(),400);
+}
+function exportCsv(){
+  const row = a => a.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(";");
+  const rows = [row(["Tipo","Categoria","Produto","Observação","Nota","Onde achou","Quem gostou","Provar de novo","Adicionado por"]),
+    ...items.map(i=>row([TN[i.type],i.category,i.name,i.note,i.rating||"",i.store,i.likedBy,i.retry?"sim":"",i.addedByName]))];
+  const url = URL.createObjectURL(new Blob(["\ufeff"+rows.join("\r\n")],{type:"text/csv;charset=utf-8"}));
+  const a=document.createElement("a"); a.href=url; a.download=`${curList().name.replace(/\W+/g,"-")}.csv`; a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),2000);
 }
 </script>
 </body>
