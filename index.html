@@ -129,6 +129,16 @@ main{padding:8px 16px}
 .who{color:var(--muted);font-size:.85rem;margin-bottom:10px;word-break:break-all}
 .hist{padding:10px 0;border-bottom:1px solid var(--line);font-size:.92rem}
 .hist small{display:block;color:var(--muted)}
+.buyhistcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin:14px 0}
+.buyhistcard h3{font-size:1.05rem;margin-bottom:4px}
+.buyprod{padding:12px 0;border-top:1px solid var(--line)}
+.buyprod:first-of-type{border-top:0}
+.buyprod>b{display:block;font-size:1.02rem}
+.buyline{display:flex;justify-content:space-between;gap:12px;padding:7px 0 0;font-size:.92rem}
+.buyline span{color:var(--muted)}
+.buyline b{white-space:nowrap}
+.buynote{color:var(--muted);font-size:.85rem;margin-top:2px}
+.rebuy{margin-top:10px;width:100%;padding:11px;border-radius:99px;background:var(--good-soft);color:var(--good);font-weight:700}
 .shopadd{display:flex;gap:8px;padding:14px 16px 4px}
 .shopadd input{padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink)}
 .shopadd #sName{flex:1;min-width:0}
@@ -344,6 +354,8 @@ const emo = c => (EMO.find(([k]) => norm(c).includes(k)) || [0,"🏷️"])[1];
 const hue = c => { let h=0; for(const ch of norm(c)) h=(h*31+ch.charCodeAt(0))%360; return h; };
 const me = () => user.displayName || user.email;
 const fmt = (ts, time) => { const d = ts?.toDate ? ts.toDate() : null; if(!d) return ""; return d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"}) + (time ? " " + d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}) : ""); };
+const money = v => "R$ " + Number(v||0).toFixed(2).replace(".",",");
+let buyGroups=[];
 const stars = n => n ? "★".repeat(n) + "☆".repeat(5-n) : "";
 
 let user=null, lists=[], listId=null, items=[], tab="good", view="home", catFilter="", q="";
@@ -444,9 +456,9 @@ function watchItems(){
   unsubItems?.();
   unsubItems = onSnapshot(collection(db,"lists",listId,"items"), snap => { items = snap.docs.map(d=>({id:d.id,...d.data()})); render();
     const cid=P.get("comprei");
-    if(cid && items.find(i=>i.id===cid && !i.done)){ P.delete("comprei");
-      updateDoc(doc(db,"lists",listId,"items",cid),{done:true,doneByName:me()})
-        .then(()=>toast("Marcado como já comprei ✓")).catch(()=>{}); }
+    if(cid){ const it=items.find(i=>i.id===cid);
+      if(it && !it.done){ P.delete("comprei"); tab="shop"; view="list"; render(); setTimeout(()=>openBought(it),250); }
+      else if(it){ P.delete("comprei"); toast("Esse item já foi marcado como comprado ✓"); } }
   });
 }
 function selectList(id){ listId=id; localStorage.setItem("marcas:list",id); catFilter=""; closeModal(); watchItems(); render(); }
@@ -603,6 +615,7 @@ function renderShop(){
       <button class="chk" data-chk="${i.id}" aria-label="${i.done?"Desmarcar":"Marcar como comprado"}">${i.done?"✓":""}</button>
       <div class="tx"><b>${esc(i.name)}</b>
         <div class="by">${i.qty?esc(i.qty)+" · ":""}${i.done?("já pegou"+(i.doneByName?" · "+esc(i.doneByName):"")):esc(i.addedByName||"")}</div>
+        ${i.done&&(i.boughtPrice||i.boughtMarket||i.boughtNote)?`<div class="by">${[i.boughtPrice?("R$ "+Number(i.boughtPrice).toFixed(2).replace(".",",")):"",i.boughtMarket||"",i.boughtNote||""].filter(Boolean).map(esc).join(" · ")}</div>`:""}
       </div>
       <button class="del" data-del="${i.id}" aria-label="Remover item">✕</button>
     </div>`;
@@ -612,7 +625,8 @@ function renderShop(){
   const po=$("#pushOn"); if(po) po.onclick=()=>enablePush().then(render).catch(()=>toast("Não deu pra ativar. Instale o app e tente de novo."));
   $("#content").querySelectorAll("[data-chk]").forEach(b=>b.onclick=async()=>{
     const it=items.find(i=>i.id===b.dataset.chk);
-    await updateDoc(doc(db,"lists",listId,"items",it.id),{done:!it.done,doneByName:!it.done?me():""});
+    if(!it.done){ openBought(it); return; }
+    await updateDoc(doc(db,"lists",listId,"items",it.id),{done:false,doneByName:""});
   });
   $("#content").querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{
     const it=items.find(i=>i.id===b.dataset.del);
@@ -631,6 +645,42 @@ async function addShopItem(name,qty){
     {name,qty:String(qty||"").trim(),type:"shop",done:false,addedBy:user.uid,addedByName:me(),createdAt:serverTimestamp()});
   notifyShop(name,String(qty||"").trim(),ref.id);
   return true;
+}
+function openBought(it){
+  if(!it) return;
+  const markets=[...new Set([...items.map(i=>i.boughtMarket),...buyGroups.flatMap(g=>g.entries.map(e=>e.market))].filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+  showSheet(`
+    <h2>Você já comprou ${esc(it.name)}?</h2>
+    ${it.qty?`<p class="who">Quantidade na lista: ${esc(it.qty)}</p>`:""}
+    <label class="field"><span>Qual valor?</span><input id="bPrice" inputmode="decimal" placeholder="Ex.: 12,90" autocomplete="off" value="${it.boughtPrice?esc(String(it.boughtPrice).replace(".",",")):""}"></label>
+    <label class="field"><span>Qual mercado?</span><input id="bMarket" list="marketList" placeholder="Ex.: Angeloni, Giassi" autocomplete="off" value="${esc(it.boughtMarket||"")}"></label>
+    <datalist id="marketList">${markets.map(m=>`<option value="${esc(m)}">`).join("")}</datalist>
+    <label class="field"><span>Observação (opcional)</span><textarea id="bNote" placeholder="Ex.: estava em promoção">${esc(it.boughtNote||"")}</textarea></label>
+    <div class="err" id="bErr"></div>
+    <button class="btn accent" id="bSave" style="background:var(--good)">Salvar</button>
+    <button class="btn ghost" id="bCancel">Cancelar</button>`);
+  setTimeout(()=>$("#bPrice").focus(),80);
+  $("#bCancel").onclick=closeModal;
+  $("#bSave").onclick=async()=>{
+    const raw=$("#bPrice").value.trim().replace(/[^0-9.,]/g,"");
+    const price=parseFloat(raw.includes(",")?raw.replace(/\./g,"").replace(",","."):raw);
+    const market=$("#bMarket").value.trim(), note=$("#bNote").value.trim();
+    if(!raw||isNaN(price)||price<0){ $("#bErr").textContent="Digite o valor da compra."; $("#bPrice").focus(); return; }
+    if(!market){ $("#bErr").textContent="Digite em qual mercado comprou."; $("#bMarket").focus(); return; }
+    $("#bSave").disabled=true; $("#bSave").textContent="Salvando…";
+    try{
+      const price2=Math.round(price*100)/100;
+      const purchase={type:"purchase",text:`comprou “${it.name}” por ${money(price2)} no ${market}`,
+        by:me(),name:it.name,nameNorm:norm(it.name),qty:it.qty||"",price:price2,market,note,itemId:it.id,createdAt:serverTimestamp()};
+      let purchaseId=it.purchaseId||"";
+      if(purchaseId){ try{ await updateDoc(doc(db,"lists",listId,"history",purchaseId),purchase); }catch{ purchaseId=""; } }
+      if(!purchaseId){ const ref=await addDoc(collection(db,"lists",listId,"history"),purchase); purchaseId=ref.id; }
+      await updateDoc(doc(db,"lists",listId,"items",it.id),
+        {done:true,doneByName:me(),boughtPrice:price2,boughtMarket:market,boughtNote:note,boughtAt:serverTimestamp(),purchaseId});
+      closeModal(); tab="shop"; view="list"; render(); toast("Compra salva ✓");
+    }catch(e){ console.error(e); $("#bSave").disabled=false; $("#bSave").textContent="Salvar";
+      $("#bErr").textContent="Não foi possível salvar. Verifique a conexão."; }
+  };
 }
 $("#sGo").onclick=async()=>{
   if(await addShopItem($("#sName").value,$("#sQty").value)){ $("#sName").value=""; $("#sQty").value=""; $("#sName").focus(); }
@@ -776,6 +826,11 @@ function openSettings(){
     ${curList()?`
     <button class="btn ghost" id="sCats">Categorias: ordem e nomes</button>
     <button class="btn ghost" id="sHist">Histórico de alterações</button>
+    <section class="buyhistcard" aria-label="Histórico de compras">
+      <h3>🛒 Histórico de compras</h3>
+      <p class="who">Produto, mercado e valor de cada compra. Comprando de novo, o preço entra no histórico do mesmo produto.</p>
+      <div id="buyHist"><p class="who">Carregando…</p></div>
+    </section>
     <div class="sep"></div>
     <button class="btn ghost" id="sCopy">Copiar lista para o WhatsApp</button>
     <button class="btn ghost" id="sPdf">Exportar em PDF</button>
@@ -797,7 +852,7 @@ function openSettings(){
     else askAlert("Instalar o app","No Chrome (Android): toque nos três pontinhos e em “Adicionar à tela inicial”.\nNo iPhone (Safari): toque em Compartilhar e em “Adicionar à Tela de Início”.");
   };
   if(curList()){
-    $("#sCats").onclick=openCats; $("#sHist").onclick=openHist;
+    $("#sCats").onclick=openCats; $("#sHist").onclick=openHist; loadBuyHist();
     $("#sCopy").onclick=copyList; $("#sPdf").onclick=printPdf; $("#sCsv").onclick=exportCsv;
   }
 }
@@ -831,6 +886,43 @@ function openCats(){
     }
     render(); openCats();
   });
+}
+
+
+async function loadBuyHist(){
+  const box=$("#buyHist"); if(!box||!listId) return;
+  try{
+    const snap=await getDocs(query(collection(db,"lists",listId,"history"),orderBy("createdAt","desc"),limit(300)));
+    const entries=snap.docs.map(d=>({id:d.id,...d.data()})).filter(r=>r.type==="purchase"&&r.name);
+    const seen=new Set(entries.map(r=>r.itemId).filter(Boolean));
+    // compras antigas (antes do histórico estruturado) que ainda estão na lista
+    items.filter(i=>i.type==="shop"&&i.done&&(i.boughtPrice||i.boughtMarket)&&!seen.has(i.id))
+      .forEach(i=>entries.push({id:"legacy-"+i.id,name:i.name,nameNorm:norm(i.name),qty:i.qty||"",price:i.boughtPrice,market:i.boughtMarket,note:i.boughtNote,by:i.doneByName,createdAt:i.boughtAt,itemId:i.id}));
+    const map=new Map();
+    entries.forEach(e=>{ const k=e.nameNorm||norm(e.name); if(!map.has(k)) map.set(k,{name:e.name,qty:e.qty||"",entries:[]}); map.get(k).entries.push(e); });
+    buyGroups=[...map.values()];
+    if(!buyGroups.length){ box.innerHTML=`<p class="who">Nenhuma compra registrada ainda. Marque um item como “Já comprei”, informe valor e mercado, e ele aparece aqui.</p>`; return; }
+    box.innerHTML=buyGroups.map((g,gi)=>`
+      <div class="buyprod">
+        <b>${esc(g.name)}${g.qty?` <span style="color:var(--muted);font-weight:500">| ${esc(g.qty)}</span>`:""}</b>
+        ${g.entries.map(e=>`
+          <div class="buyline"><span>${esc(e.market||"Mercado não informado")}${e.createdAt?` · ${esc(fmt(e.createdAt,true))}`:""}${e.by?` · ${esc(e.by)}`:""}</span><b>${e.price!=null?esc(money(e.price)):""}</b></div>
+          ${e.note?`<div class="buynote">${esc(e.note)}</div>`:""}`).join("")}
+        <button class="rebuy" data-rebuy="${gi}">Precisa comprar de novo</button>
+      </div>`).join("");
+    box.querySelectorAll("[data-rebuy]").forEach(b=>b.onclick=async()=>{
+      const g=buyGroups[Number(b.dataset.rebuy)]; if(!g) return;
+      if(items.some(i=>i.type==="shop"&&!i.done&&norm(i.name)===norm(g.name))){ toast(`“${g.name}” já está na lista de compras`); return; }
+      b.disabled=true; b.textContent="Adicionando…";
+      try{
+        await addShopItem(g.name,g.qty||""); // volta sem valor e sem mercado
+        closeModal(); tab="shop"; view="list"; render(); toast(`“${g.name}” voltou pra lista de compras 🛒`);
+      }catch(e){ console.error(e); b.disabled=false; b.textContent="Precisa comprar de novo"; toast("Não foi possível adicionar. Verifique a conexão."); }
+    });
+  }catch(e){
+    console.error(e);
+    box.innerHTML=`<p class="who">Não foi possível carregar o histórico de compras.</p>`;
+  }
 }
 
 async function openHist(){
