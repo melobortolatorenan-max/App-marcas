@@ -315,16 +315,49 @@ catch { db = getFirestore(app); }
 if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(()=>{}));
 const VAPID_PUBLIC_KEY = "BH4_M2XO53V1eyl9-V3y5go7CDejNw6N0kQBQA_Mjd37wwUaYXqEPng07_mj0pIKP-5DG5gCVg1koDEA1j-DPiE";
 const urlB64ToU8 = s => { const pad="=".repeat((4-s.length%4)%4); const raw=atob((s+pad).replace(/-/g,"+").replace(/_/g,"/")); return Uint8Array.from(raw,c=>c.charCodeAt(0)); };
-async function enablePush(){
-  if(!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window))
-    return toast("Este navegador não suporta notificações. Instale o app na tela inicial e tente de novo.");
+async function enablePush(silent=false){
+  if(!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)){
+    if(!silent) toast("Este navegador não suporta notificações. Instale o app na tela inicial e tente de novo.");
+    return false;
+  }
   const perm = await Notification.requestPermission();
-  if(perm!=="granted") return toast("Notificações não autorizadas. Libere nas configurações do navegador/app.");
+  if(perm!=="granted"){
+    localStorage.setItem("marcas:pushPrompt","recusado");
+    if(!silent) toast("Notificações não autorizadas. Libere nas configurações do navegador/app.");
+    return false;
+  }
   const reg = await navigator.serviceWorker.ready;
   let sub = await reg.pushManager.getSubscription();
   if(!sub) sub = await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:urlB64ToU8(VAPID_PUBLIC_KEY)});
   if(listId) await updateDoc(doc(db,"lists",listId),{["pushSubs."+user.uid]:{endpoint:sub.endpoint,keys:sub.toJSON().keys,name:me(),uid:user.uid}});
-  toast("Notificações da lista ativadas 🔔");
+  localStorage.setItem("marcas:pushPrompt","ativado");
+  if(!silent) toast("Notificações da lista ativadas 🔔");
+  return true;
+}
+/* aviso ao abrir pra ativar notificações: só uma vez.
+   Não repete se já ativou (permissão concedida) nem se recusou
+   (permissão negada ou "Agora não"); reativar fica em Configurações. */
+let pushPromptShown=false;
+async function maybePromptPush(){
+  if(pushPromptShown) return;
+  if(!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return;
+  if(P.get("comprei") || P.get("codigo") || P.get("novo")) return; // abre direto num fluxo; pergunta na próxima abertura
+  const saved = localStorage.getItem("marcas:pushPrompt");
+  if(Notification.permission==="granted"){ // já ativado: só garante a assinatura salva, sem aviso
+    if(saved!=="ativado") enablePush(true).catch(()=>{});
+    return;
+  }
+  if(Notification.permission==="denied" || saved==="recusado" || saved==="ativado") return;
+  pushPromptShown=true;
+  await new Promise(r=>setTimeout(r,700)); // espera a tela inicial assentar
+  if($("#modal").innerHTML || $("#confirmModal").innerHTML) return;
+  const ok = await askConfirm({
+    title:"🔔 Ativar notificações?",
+    msg:"Quando o outro adicionar um item na lista de compras, você recebe o aviso na hora neste celular.\n\nSe tocar em “Agora não”, não perguntamos de novo — dá pra ativar depois em Configurações.",
+    ok:"Ativar", cancel:"Agora não"
+  });
+  if(!ok){ localStorage.setItem("marcas:pushPrompt","recusado"); return; }
+  await enablePush().catch(()=>toast("Não deu pra ativar. Instale o app e tente de novo em Configurações."));
 }
 async function notifyShop(name,qty,itemId){
   try{
@@ -449,6 +482,7 @@ function startLists(){
       startLists.init = true;
       if(TYPES.includes(P.get("aba")) || P.get("aba")==="shop"){ tab=P.get("aba"); view="list"; render(); }
       if(P.get("novo")) setTimeout(()=>openItem(null),300);
+      maybePromptPush();
     }
   }, e => console.error(e));
 }
